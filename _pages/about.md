@@ -62,6 +62,12 @@ Implemented the Deepseek Native Sparse Attention kernel using Triton, providing 
 
 Implemented the FlexPrefill long-text inference acceleration algorithm, offering a flexible and efficient acceleration solution for long context LLMs.
 
+### ring-sliding-window-attention
+
+[![GitHub](https://img.shields.io/badge/-GitHub-black?logo=github&style=flat-square)](https://github.com/XunhaoLai/ring-sliding-window-attention)
+
+Implemented the Ring Attention algorithm for Sliding Window Attention, enabling context-parallel training for long sequences.
+
 ## Contact
 
 E-mail: <laixunhao@pku.edu.cn>
