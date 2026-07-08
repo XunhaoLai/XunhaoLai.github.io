@@ -48,6 +48,31 @@ Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu, Jianqiao Lu, Ziwen Xu, 
 <p>This paper comprehensively investigates model merging in pre-training, showing that merging constant-learning-rate checkpoints improves performance and provides ablation-driven insights.</p>
 </div>
 
+### The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence
+
+MiniMax Team, **Xunhao Lai**, et al.
+
+[![arxiv](https://img.shields.io/badge/arXiv-2605.26494-b31b1b.svg?style=flat-square)](https://arxiv.org/abs/2605.26494)
+[![Hugging Face](https://img.shields.io/badge/-Hugging%20Face-fbbf24?logo=huggingface&logoColor=black&style=flat-square)](https://huggingface.co/MiniMaxAI/MiniMax-M2.7)
+
+<div style="margin-bottom: 20px; overflow: hidden;">
+<img src="/images/about_m2.png" alt="M2" style="float: left; width: 33%; margin-right: 10px;">
+<p>The MiniMax-M2 series is a Mixture-of-Experts LLM family for agentic deployment, combining agent-driven data and scalable RL to deliver strong real-world intelligence with only 9.8B activated parameters per token.</p>
+</div>
+
+### MiniMax Sparse Attention
+
+**Xunhao Lai**, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu, Lunbin Zeng, Xiaolong Li, Haohai Sun, Haichao Zhu, Vito Zhang, Jinkai Hu, Jiayao Li, Rui Gao, Zekun Li, Songquan Zhu, Jingkai Zhou, Pengyu Zhao
+
+[![arxiv](https://img.shields.io/badge/arXiv-2606.13392-b31b1b.svg?style=flat-square)](https://arxiv.org/abs/2606.13392)
+[![GitHub](https://img.shields.io/badge/-GitHub-black?logo=github&style=flat-square)](https://github.com/MiniMax-AI/MSA)
+[![Hugging Face](https://img.shields.io/badge/-Hugging%20Face-fbbf24?logo=huggingface&logoColor=black&style=flat-square)](https://huggingface.co/MiniMaxAI/MiniMax-M3)
+
+<div style="margin-bottom: 20px; overflow: hidden;">
+<img src="/images/about_msa.png" alt="MSA" style="float: left; width: 33%; margin-right: 10px;">
+<p>MSA powers MiniMax M3, a native multimodal ~428B-parameter model with 1M context. Built on GQA, it substantially reduces long-context attention cost while preserving model quality, delivering practical million-token inference speedups in both prefilling and decoding.</p>
+</div>
+
 ## Open-Source Projects
 
 ### native-sparse-attention-triton
