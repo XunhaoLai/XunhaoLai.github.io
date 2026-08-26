@@ -97,6 +97,6 @@ Implemented the Ring Attention algorithm for Sliding Window Attention, enabling 
 
 E-mail: <laixunhao@pku.edu.cn>
 
-WeChat: lailailaixunhao
+<!-- WeChat: lailailaixunhao -->
 
 Address: Peking University, Beijing, China
