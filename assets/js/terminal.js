@@ -1,0 +1,1047 @@
+/* Terminal-style homepage — interaction layer.
+   The HTML already contains every view; this file decides which one is on screen
+   and plays it back as a terminal session: the command is typed, then the output
+   is revealed line by line. Switching a component refreshes the screen instead of
+   stacking output. */
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+
+  const viewScroll = $('#view-scroll');
+  const views = $$('.view');
+  const treeItems = $$('#tree a');
+  const cmdInput = $('#cmd');
+  const cmdMsg = $('#cmd-msg');
+  const sbCwd = $('#sb-cwd');
+  const cmdCwd = $('#cmd-cwd');
+  const metric = $('#sb-metric');
+  const spark = $('#spark');
+  const live = $('#live');
+  const themeBtn = $('#theme-toggle');
+  const drawerBtn = $('#drawer-open');
+  const backdrop = $('#drawer-backdrop');
+  const treePane = $('#tree-pane');
+  const viewPane = $('#view');
+
+  /* ── view registry ─────────────────────────────────────────────────── */
+
+  const keyOf = (v) => ((v.dataset.view === 'paper' || v.dataset.view === 'project')
+    ? v.dataset.view + ':' + v.dataset.slug
+    : v.dataset.view);
+  const viewByKey = new Map(views.map((v) => [keyOf(v), v]));
+  const slugs = views.filter((v) => v.dataset.view === 'paper').map((v) => v.dataset.slug);
+  const projectSlugs = views.filter((v) => v.dataset.view === 'project').map((v) => v.dataset.slug);
+  const outView = viewByKey.get('out') || null;
+  const outBody = $('#out-body');
+  let currentKey = null;
+  let cursor = 0;
+  let cwd = '~';
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+  const token = (name, fallback) => getComputedStyle(root).getPropertyValue(name).trim() || fallback;
+
+  /* ── theme ─────────────────────────────────────────────────────────── */
+
+  const THEME_KEY = 'xh-theme';
+  const themeName = () => (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  const storedTheme = () => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
+
+  function paintThemeButton() {
+    if (!themeBtn) return;
+    const t = themeName();
+    themeBtn.textContent = 'theme: ' + t;
+    themeBtn.setAttribute('aria-label', 'Switch to ' + (t === 'light' ? 'dark' : 'light') + ' theme');
+  }
+
+  function applyTheme(t) {
+    root.setAttribute('data-theme', t);
+    paintThemeButton();
+    drawSpark();
+    document.dispatchEvent(new CustomEvent('xh:theme', { detail: { theme: t } }));
+  }
+
+  function setTheme(t) {
+    if (t !== 'light' && t !== 'dark') return false;
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* storage unavailable */ }
+    applyTheme(t);
+    return true;
+  }
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => setTheme(themeName() === 'light' ? 'dark' : 'light'));
+  }
+
+  // until the visitor picks a theme, keep following the system
+  const systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  const followSystem = (e) => { if (!storedTheme()) applyTheme(e.matches ? 'light' : 'dark'); };
+  if (systemLight) {
+    if (typeof systemLight.addEventListener === 'function') systemLight.addEventListener('change', followSystem);
+    else if (typeof systemLight.addListener === 'function') systemLight.addListener(followSystem);
+  }
+
+  /* ── render timing + sparkline ─────────────────────────────────────── */
+
+  const samples = [];
+
+  function drawSpark() {
+    if (!spark) return;
+    const w = spark.width, h = spark.height;
+    const ctx = spark.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    if (samples.length < 2) return;
+    const max = Math.max(0.5, ...samples);
+    ctx.beginPath();
+    samples.forEach((v, i) => {
+      const x = (i / (samples.length - 1)) * (w - 2) + 1;
+      const y = h - 1 - (v / max) * (h - 3);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.strokeStyle = token('--blue', '#79c0ff');
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function pushRender(ms) {
+    samples.push(ms);
+    if (samples.length > 36) samples.shift();
+    if (metric) metric.textContent = 'render ' + ms.toFixed(0) + 'ms';
+    drawSpark();
+  }
+
+  /* ── title scramble ────────────────────────────────────────────────── */
+
+  const GLYPHS = '01<>#$%&*+=/\\[]{}';
+
+  function scramble(el) {
+    const target = el.textContent;
+    if (reduce || !target) return;
+    const n = target.length;
+    const dur = Math.min(420, 120 + n * 9);
+    const start = performance.now();
+    const tick = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const settled = Math.floor(p * n);
+      let out = '';
+      for (let i = 0; i < n; i++) {
+        const ch = target[i];
+        out += i < settled || ch === ' ' ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(tick);
+      else el.textContent = target;
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ── terminal output: type the command, then reveal the output ─────── */
+
+  let streamTimer = 0;
+  let streamToken = 0;
+  let lineCaret = null;
+
+  function clearStream() {
+    clearTimeout(streamTimer);
+    streamTimer = 0;
+    streamToken++;
+    if (lineCaret) { lineCaret.remove(); lineCaret = null; }
+  }
+
+  function attachCaret(line) {
+    if (lineCaret) lineCaret.remove();
+    lineCaret = null;
+    if (reduce || !line.classList.contains('ln--txt')) return;
+    lineCaret = document.createElement('span');
+    lineCaret.className = 'caret caret--line';
+    line.append(lineCaret);
+  }
+
+  function typeCommand(el, text, tokenId, done) {
+    if (!el) { done(); return; }
+    if (reduce || !text) { el.textContent = text; done(); return; }
+    el.textContent = '';
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    el.after(caret);
+    const per = Math.max(8, Math.min(20, Math.round(300 / text.length)));
+    let i = 0;
+    const tick = () => {
+      if (tokenId !== streamToken) { caret.remove(); return; }
+      el.textContent = text.slice(0, ++i);
+      if (i >= text.length) {
+        caret.remove();
+        streamTimer = setTimeout(done, 70);
+        return;
+      }
+      streamTimer = setTimeout(tick, per);
+    };
+    streamTimer = setTimeout(tick, 60);
+  }
+
+  function reveal(view, cmdText, t0) {
+    clearStream();
+    const tokenId = streamToken;
+    const lines = $$('.ln', view);
+    lines.forEach((l) => l.classList.remove('is-on', 'is-new'));
+    const prompt = $('.ln--cmd', view);
+    if (prompt) prompt.classList.add('is-on');
+    const cmdEl = $('.cmd', view);
+    const out = lines.filter((l) => !l.classList.contains('ln--cmd'));
+    const finish = () => { if (tokenId === streamToken) pushRender(performance.now() - t0); };
+
+    if (reduce) {
+      if (cmdEl) cmdEl.textContent = cmdText;
+      out.forEach((l) => l.classList.add('is-on'));
+      finish();
+      return;
+    }
+
+    // blocks (figures, records, panels) get a beat, text lines are quick, and the
+    // whole screen is capped at ~0.9s so the reveal never drags
+    const base = out.map((l) => (
+      l.classList.contains('ln--block') ? 84 : l.classList.contains('ln--gap') ? 10 : 24
+    ));
+    const total = base.reduce((a, b) => a + b, 0);
+    const scale = total > 900 ? 900 / total : 1;
+    let i = 0;
+    const tick = () => {
+      if (tokenId !== streamToken) return;
+      if (i >= out.length) {
+        if (lineCaret) { lineCaret.remove(); lineCaret = null; }
+        finish();
+        return;
+      }
+      const line = out[i];
+      line.classList.add('is-on', 'is-new');
+      $$('[data-scramble]', line).forEach(scramble);
+      attachCaret(line);
+      streamTimer = setTimeout(tick, Math.round(base[i] * scale));
+      i++;
+    };
+    typeCommand(cmdEl, cmdText, tokenId, tick);
+  }
+
+  /* ── routing ───────────────────────────────────────────────────────── */
+
+  // Chromium scrolls to the URL fragment when the document finishes loading, so the
+  // hash is only written once `load` has fired. Writing it earlier makes a fresh
+  // visit on a narrow screen start scrolled past the status bar and the explorer.
+  let hashReady = document.readyState === 'complete';
+
+  function syncHash(id) {
+    if (!hashReady || !id || location.hash === '#' + id) return;
+    try { history.replaceState(null, '', '#' + id); } catch (e) { /* file:// */ }
+  }
+
+  if (!hashReady) {
+    window.addEventListener('load', () => {
+      hashReady = true;
+      const v = currentKey ? viewByKey.get(currentKey) : null;
+      if (v) syncHash(v.id);
+    }, { once: true });
+  }
+
+  // keep the active entry visible when the explorer scrolls sideways
+  function revealChip(el) {
+    const row = el.closest('.tree');
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    const r = el.getBoundingClientRect(), t = row.getBoundingClientRect();
+    if (r.left < t.left + 8) row.scrollLeft -= t.left + 8 - r.left;
+    else if (r.right > t.right - 8) row.scrollLeft += r.right - (t.right - 8);
+  }
+
+  function syncChrome(key, focus) {
+    let hit = null;
+    treeItems.forEach((a) => {
+      const match = a.dataset.open === key && (a.dataset.focus || '') === (focus || '');
+      a.setAttribute('aria-current', String(match));
+      if (match) hit = a;
+    });
+    if (!hit) hit = treeItems.find((a) => a.dataset.open === key) || null;
+    if (hit) {
+      cursor = treeItems.indexOf(hit);
+      revealChip(hit);
+    }
+  }
+
+  /* ── year filter (publications list) ───────────────────────────────── */
+
+  const filterBtns = $$('#filters button');
+  const pubRows = $$('#pubs .ln--paper');
+  const pubCount = $('#pubs-count');
+  let filterYear = 'all';
+
+  function setFilter(year) {
+    filterYear = year;
+    filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === year)));
+    let n = 0;
+    let first = true;
+    pubRows.forEach((r) => {
+      const show = year === 'all' || r.dataset.year === year;
+      r.hidden = !show;
+      r.classList.toggle('is-first', show && first);
+      if (show) {
+        first = false;
+        n++;
+        const idx = $('.idx', r);
+        if (idx) idx.textContent = String(n);
+      }
+    });
+    if (pubCount) pubCount.textContent = n + (n === 1 ? ' paper' : ' papers');
+  }
+
+  function commandFor(key, view) {
+    const base = view.dataset.prompt || key;
+    if (key === 'pubs' && filterYear !== 'all') return base + ' --year ' + filterYear;
+    return base;
+  }
+
+  /* ── opening a view ────────────────────────────────────────────────── */
+
+  function open(key, opts = {}) {
+    const view = viewByKey.get(key);
+    if (!view) return false;
+    const t0 = performance.now();
+
+    views.forEach((v) => v.classList.toggle('is-active', v === view));
+    currentKey = key;
+    syncChrome(key, opts.focus);
+
+    if (key !== 'out') cwd = view.dataset.path || '~';
+    if (sbCwd) sbCwd.textContent = cwd;
+    if (cmdCwd) cmdCwd.textContent = cwd;
+    const ps1 = $('.ps1 .d', view);
+    if (ps1) ps1.textContent = cwd;
+
+    reveal(view, opts.cmd || commandFor(key, view), t0);
+
+    if (opts.focus) {
+      const row = $(`[data-focus-row="${opts.focus}"]`, view);
+      if (row) {
+        $$('.is-focus', view).forEach((r) => r.classList.remove('is-focus'));
+        row.classList.add('is-focus');
+        row.scrollIntoView({ block: 'nearest' });
+      }
+    } else {
+      viewScroll.scrollTop = 0;
+      // narrow screens scroll the window itself, so start the new view from its top
+      window.scrollTo(0, 0);
+    }
+
+    if (live) live.textContent = 'Showing ' + (view.dataset.title || key);
+    // scratch output is not a place worth linking to
+    if (key !== 'out') syncHash(view.id);
+    if (drawerOpen) setDrawer(false);
+    Object.keys(viz).forEach((id) => { if (viz[id] && viz[id].redraw) viz[id].redraw(); });
+    return true;
+  }
+
+  const keyFromHash = (hash) => {
+    const id = hash.replace(/^#/, '');
+    if (!id || id === 'out') return null;
+    if (id.startsWith('paper-')) return viewByKey.has('paper:' + id.slice(6)) ? 'paper:' + id.slice(6) : null;
+    if (id.startsWith('project-')) return viewByKey.has('project:' + id.slice(8)) ? 'project:' + id.slice(8) : null;
+    return viewByKey.has(id) ? id : null;
+  };
+
+  function step(dir) {
+    const cur = currentKey && currentKey.startsWith('paper:') ? currentKey.slice(6) : null;
+    const i = cur ? slugs.indexOf(cur) : dir > 0 ? -1 : 0;
+    open('paper:' + slugs[(i + dir + slugs.length) % slugs.length]);
+  }
+
+  function stepProject(dir) {
+    const cur = currentKey && currentKey.startsWith('project:') ? currentKey.slice(8) : null;
+    const i = cur ? projectSlugs.indexOf(cur) : dir > 0 ? -1 : 0;
+    open('project:' + projectSlugs[(i + dir + projectSlugs.length) % projectSlugs.length]);
+  }
+
+  /* ── scratch output for commands that print text ───────────────────── */
+
+  function printOut(cmdText, html, opts = {}) {
+    if (!outView || !outBody) return false;
+    outBody.textContent = '';
+    const rows = (Array.isArray(html) ? html : [html]).map((h) => {
+      const el = document.createElement('div');
+      el.className = 'ln ' + (opts.block ? 'ln--block' : 'ln--txt');
+      el.innerHTML = h;
+      return el;
+    });
+    rows.forEach((r) => outBody.append(r));
+    return open('out', { cmd: cmdText });
+  }
+
+  /* ── lightbox ──────────────────────────────────────────────────────── */
+
+  const lb = $('#lb');
+  let lbSlug = null;
+  let lbOpener = null;
+
+  function fillLightbox(slug) {
+    const v = viewByKey.get('paper:' + slug);
+    if (!v) return;
+    const img = $('.fig img', v);
+    $('#lb-img').src = img.currentSrc || img.src;
+    $('#lb-img').alt = img.alt;
+    $('#lb-cap').textContent = img.alt;
+    $('#lb-title').textContent = v.dataset.title || '';
+    lbSlug = slug;
+  }
+
+  function openLightbox(slug, opener) {
+    fillLightbox(slug);
+    lbOpener = opener || null;
+    lb.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#lb-close').focus();
+  }
+
+  function closeLightbox() {
+    lb.hidden = true;
+    document.body.style.overflow = '';
+    if (lbOpener) lbOpener.focus();
+    lbOpener = null;
+  }
+
+  function stepLightbox(dir) {
+    const i = slugs.indexOf(lbSlug);
+    const next = slugs[(i + dir + slugs.length) % slugs.length];
+    fillLightbox(next);
+    open('paper:' + next);
+  }
+
+  /* ── command line ──────────────────────────────────────────────────── */
+
+  const cmdHistory = [];
+  let hist = -1;
+  const COMMANDS = ['about', 'pubs', 'projects', 'arch', 'contact', 'help', 'show', 'open', 'cat',
+    'ls', 'cd', 'pwd', 'grep', 'bib', 'tree', 'history', 'echo', 'date', 'uname', 'man',
+    'theme', 'next', 'prev', 'filter', 'random', 'clear'];
+
+  let msgTimer = 0;
+
+  // "did you mean" for a mistyped command
+  function editDistance(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n;
+    if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[n];
+  }
+
+  function nearestCommand(name) {
+    const limit = name.length <= 3 ? 1 : 2;
+    let best = null;
+    let bestD = limit + 1;
+    COMMANDS.forEach((c) => {
+      const d = editDistance(name, c);
+      if (d < bestD) { bestD = d; best = c; }
+    });
+    return best;
+  }
+
+  function flash(text, kind) {
+    if (!cmdMsg) return;
+    clearTimeout(msgTimer);
+    cmdMsg.textContent = text || '';
+    cmdMsg.className = 'cmd-msg' + (text ? ' on' : '') + (kind === 'note' ? ' is-note' : '');
+    if (text) msgTimer = setTimeout(() => { cmdMsg.textContent = ''; cmdMsg.className = 'cmd-msg'; }, 3200);
+  }
+
+  function resolveSlug(text) {
+    const t = text.replace(/^publications\//, '').replace(/\.md$/, '').trim();
+    if (!t) return null;
+    return slugs.find((s) => s === t) || slugs.find((s) => s.startsWith(t)) || null;
+  }
+
+  function resolveProject(text) {
+    const t = text.replace(/^projects\//, '').replace(/\/+$/, '').replace(/\.md$/, '').trim();
+    if (!t) return null;
+    return projectSlugs.find((s) => s === t) || projectSlugs.find((s) => s.startsWith(t)) || null;
+  }
+
+  function dirKey(t) {
+    const d = t.replace(/^~\/?/, '').replace(/^\.\/?/, '').replace(/\/+$/, '');
+    if (!d || d === 'about' || d === 'about.md') return 'about';
+    const proj = resolveProject(d);
+    if (proj) return 'project:' + proj;
+    if (d.startsWith('pub')) return 'pubs';
+    if (d.startsWith('proj')) return 'projects';
+    if (d === 'arch' || d === 'arch.viz' || d === 'model' || d.startsWith('arch/')) return 'arch';
+    if (d.startsWith('contact')) return 'contact';
+    return null;
+  }
+
+  function catTarget(t) {
+    if (!t) return null;
+    if (t.startsWith('about')) return { key: 'about' };
+    if (t.startsWith('contact')) return { key: 'contact' };
+    if (t === 'arch' || t === 'arch.viz' || t === 'model' || t === 'viz' || t.startsWith('arch/')) return { key: 'arch' };
+    if (t.startsWith('proj')) {
+      const proj = resolveProject(t.replace(/^projects\/?/, '').replace(/\/$/, ''));
+      return proj ? { key: 'project:' + proj } : { key: 'projects' };
+    }
+    const slug = resolveSlug(t);
+    return slug ? { key: 'paper:' + slug } : null;
+  }
+
+  /* ── grep over the page content ────────────────────────────────────── */
+
+  function grepLines(term) {
+    const q = term.toLowerCase();
+    const hits = [];
+    views.filter((v) => v.dataset.view === 'paper').forEach((v) => {
+      if (!v.textContent.toLowerCase().includes(q)) return;
+      const slug = v.dataset.slug;
+      hits.push('<span class="k k--inline">publications/' + slug + '.md</span>'
+        + '<a href="#paper-' + slug + '" data-open="paper:' + slug + '">' + esc(v.dataset.title) + '</a>');
+    });
+    $$('.ln--proj', viewByKey.get('projects')).forEach((row) => {
+      if (!row.textContent.toLowerCase().includes(q)) return;
+      const key = row.dataset.open;
+      const slug = key.slice('project:'.length);
+      hits.push('<span class="k k--inline">projects/' + slug + '</span>'
+        + '<a href="#project-' + slug + '" data-open="' + key + '">'
+        + esc($('.t', row).textContent) + '</a>');
+    });
+    if (viewByKey.get('about').textContent.toLowerCase().includes(q)) {
+      hits.push('<span class="k k--inline">about.md</span><a href="#about" data-open="about">About</a>');
+    }
+    if (!hits.length) return ['grep: no matches for "' + esc(term) + '"'];
+    return hits;
+  }
+
+  /* ── bibtex ────────────────────────────────────────────────────────── */
+
+  const BIB = {
+    flexprefill: { type: 'inproceedings', venue: 'International Conference on Learning Representations', year: '2025', url: 'https://arxiv.org/abs/2502.20766' },
+    msa: { type: 'article', venue: 'arXiv preprint arXiv:2606.13392', year: '2026', url: 'https://arxiv.org/abs/2606.13392' },
+    m2: { type: 'article', venue: 'arXiv preprint arXiv:2605.26494', year: '2026', url: 'https://arxiv.org/abs/2605.26494' },
+    pma: { type: 'article', venue: 'arXiv preprint arXiv:2505.12082', year: '2025', url: 'https://arxiv.org/abs/2505.12082' },
+    fira: { type: 'article', venue: 'arXiv preprint arXiv:2410.01623', year: '2024', url: 'https://arxiv.org/abs/2410.01623' },
+  };
+
+  function bibAuthors(list) {
+    return list.split(',').map((s) => s.trim()).filter((s) => s && s !== 'et al.').map((s) => {
+      const p = s.split(/\s+/);
+      return p.length < 2 ? s : p[p.length - 1] + ', ' + p.slice(0, -1).join(' ');
+    }).join(' and ');
+  }
+
+  function bibFor(slug) {
+    const v = viewByKey.get('paper:' + slug);
+    const meta = BIB[slug];
+    if (!v || !meta) return null;
+    const authors = bibAuthors($$('.ln--au', v).map((el) => el.textContent).join(' '));
+    const key = 'lai' + meta.year + slug;
+    return [
+      '@' + meta.type + '{' + key + ',',
+      '  title     = {' + v.dataset.title + '},',
+      '  author    = {' + authors + '},',
+      (meta.type === 'inproceedings' ? '  booktitle = {' : '  journal   = {') + meta.venue + '},',
+      '  year      = {' + meta.year + '},',
+      '  url       = {' + meta.url + '}',
+      '}',
+    ].join('\n');
+  }
+
+  /* ── tree as text ──────────────────────────────────────────────────── */
+
+  function treeLines() {
+    const out = ['.'];
+    const walk = (node, prefix) => {
+      const kids = Array.from(node.children).filter((c) => c.tagName === 'A' || c.classList.contains('grp'));
+      kids.forEach((c, i) => {
+        const last = i === kids.length - 1;
+        const branch = last ? '└── ' : '├── ';
+        if (c.tagName === 'A') {
+          const tag = $('.tag', c);
+          out.push(prefix + branch + $('.nm', c).textContent + (tag ? '  ' + tag.textContent : ''));
+        } else {
+          out.push(prefix + branch + $(':scope > a .nm', c).textContent);
+          walk($(':scope > .kids', c), prefix + (last ? '    ' : '│   '));
+        }
+      });
+    };
+    const tree = $('#tree');
+    if (tree) walk(tree, '');
+    return out;
+  }
+
+  /* ── matrix easter egg ─────────────────────────────────────────────── */
+
+  let matrixRaf = 0;
+
+  function stopMatrix() {
+    if (matrixRaf) cancelAnimationFrame(matrixRaf);
+    matrixRaf = 0;
+    const host = viewPane ? $('.matrix', viewPane) : null;
+    if (host) host.remove();
+  }
+
+  function matrix() {
+    if (reduce || !viewPane) {
+      printOut('matrix', ['matrix: skipped — prefers-reduced-motion is on']);
+      return;
+    }
+    if ($('.matrix', viewPane)) { stopMatrix(); return; }
+    const host = document.createElement('div');
+    host.className = 'matrix';
+    const cv = document.createElement('canvas');
+    host.append(cv);
+    viewPane.append(host);
+
+    const ctx = cv.getContext('2d');
+    const glyphs = '01<>#$%&*+=/\\[]{}';
+    const size = 14;
+    let cols = 0, drops = [];
+    const fit = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = host.clientWidth, h = host.clientHeight;
+      cv.width = Math.max(1, Math.round(w * dpr));
+      cv.height = Math.max(1, Math.round(h * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.max(1, Math.floor(w / size));
+      drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -20));
+    };
+    fit();
+    const green = token('--green', '#7ee787');
+    const bg = token('--pane', '#12151c');
+    const t0 = performance.now();
+    const tick = (now) => {
+      const w = host.clientWidth, h = host.clientHeight;
+      ctx.fillStyle = bg;
+      ctx.globalAlpha = 0.16;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = green;
+      ctx.font = size + 'px ' + token('--mono', 'monospace');
+      for (let c = 0; c < cols; c++) {
+        const ch = glyphs[(Math.random() * glyphs.length) | 0];
+        ctx.fillText(ch, c * size, drops[c] * size);
+        if (drops[c] * size > h && Math.random() > 0.975) drops[c] = 0;
+        drops[c]++;
+      }
+      if (now - t0 > 4200) { stopMatrix(); return; }
+      matrixRaf = requestAnimationFrame(tick);
+    };
+    matrixRaf = requestAnimationFrame(tick);
+  }
+
+  /* ── run a command ─────────────────────────────────────────────────── */
+
+  function run(raw) {
+    const text = raw.trim();
+    if (!text) return;
+    cmdHistory.push(text);
+    hist = cmdHistory.length;
+    const parts = text.split(/\s+/);
+    const name = parts[0].toLowerCase();
+    const arg = parts.slice(1).join(' ');
+    const lower = arg.toLowerCase();
+    let key = null;
+    let focus;
+    const say = (lines, opts) => printOut(text, lines, opts);
+
+    switch (name) {
+      case 'help': case '?': key = 'help'; break;
+      case 'about': case 'whoami': key = 'about'; break;
+      case 'pubs': case 'publications': key = 'pubs'; break;
+      case 'projects': case 'proj': key = 'projects'; break;
+      case 'contact': key = 'contact'; break;
+      case 'arch': case 'viz': case 'model': key = 'arch'; break;
+
+      case 'ls': {
+        if (!lower || lower === '~' || lower === '.' || lower === '..') {
+          say([
+            '<a href="#about" data-open="about">about.md</a>',
+            '<a href="#pubs" data-open="pubs">publications/</a>',
+            '<a href="#projects" data-open="projects">projects/</a>',
+            '<a href="#contact" data-open="contact">contact.txt</a>',
+          ]);
+          return;
+        }
+        key = dirKey(lower);
+        if (!key) { say(['ls: no such directory: ' + esc(arg)]); return; }
+        break;
+      }
+
+      case 'cd': {
+        if (!lower || lower === '~' || lower === '..' || lower === '.') { key = 'about'; break; }
+        key = dirKey(lower);
+        if (!key) { say(['cd: no such directory: ' + esc(arg)]); return; }
+        break;
+      }
+
+      case 'pwd':
+        say(['/home/xunhaolai' + (cwd === '~' ? '' : cwd.slice(1))]);
+        return;
+
+      case 'cat': case 'show': case 'open': {
+        if (!lower) {
+          if (name === 'cat') { say(['cat: missing file operand']); return; }
+          key = 'pubs';
+          break;
+        }
+        const target = catTarget(lower);
+        if (!target) {
+          say([name + ': no such file "' + esc(arg) + '" — try ' + slugs.join(', ')]);
+          return;
+        }
+        key = target.key;
+        focus = target.focus;
+        break;
+      }
+
+      case 'next': case 'prev': {
+        const dir = name === 'next' ? 1 : -1;
+        (currentKey && currentKey.startsWith('project:') ? stepProject : step)(dir);
+        return;
+      }
+
+      case 'filter': {
+        const years = filterBtns.map((b) => b.dataset.year);
+        if (!years.includes(lower)) {
+          say(['filter: unknown year "' + esc(arg) + '" — try ' + years.join(', ')]);
+          return;
+        }
+        setFilter(lower);
+        open('pubs');
+        return;
+      }
+
+      case 'random': key = 'paper:' + slugs[(Math.random() * slugs.length) | 0]; break;
+
+      case 'clear':
+        cmdInput.value = '';
+        if (currentKey) open(currentKey);
+        return;
+
+      case 'grep':
+        if (!arg) { say(['usage: grep <term> — searches papers, projects and about.md']); return; }
+        say(grepLines(arg));
+        return;
+
+      case 'bib': case 'bibtex': {
+        const slug = resolveSlug(lower);
+        const bib = slug ? bibFor(slug) : null;
+        if (!bib) { say([name + ': no such paper "' + esc(arg) + '" — try ' + slugs.join(', ')]); return; }
+        say(['<pre class="bib">' + esc(bib) + '</pre>'
+          + '<p class="lnk"><button class="cp" type="button" data-copy="' + esc(bib) + '">copy</button></p>'], { block: true });
+        return;
+      }
+
+      case 'tree': say(treeLines()); return;
+
+      case 'history':
+        say(cmdHistory.map((c, i) => String(i + 1).padStart(3, ' ') + '  ' + esc(c)));
+        return;
+
+      case 'echo': say([esc(arg)]); return;
+
+      case 'date': say([esc(new Date().toString())]); return;
+
+      case 'uname':
+        say(['xunhaolai.github.io 1.0.0 #1 static aarch64 — built with Jekyll, no tracking']);
+        return;
+
+      case 'man': {
+        if (!lower) { say(['What manual page do you want? Try: man grep']); return; }
+        const row = $$('#help .ln--txt').find((l) => {
+          const kc = $('.kc', l);
+          return kc && kc.textContent.toLowerCase().includes(lower);
+        });
+        say(row ? [row.innerHTML] : ['No manual entry for ' + esc(arg)]);
+        return;
+      }
+
+      case 'theme': {
+        const t = lower === 'toggle' || !lower ? (themeName() === 'light' ? 'dark' : 'light') : lower;
+        if (!setTheme(t)) { say(['theme: expected dark, light or toggle']); return; }
+        flash('theme: ' + t, 'note');
+        return;
+      }
+
+      case 'matrix': matrix(); return;
+
+      case 'sudo':
+        say([arg ? 'xunhaolai is not in the sudoers file. This incident will be reported.'
+          : 'usage: sudo <command>']);
+        return;
+      case 'rm':
+        say(['rm: refusing to remove the homepage — nothing was deleted']);
+        return;
+      case 'vim': case 'emacs': case 'nano':
+        say([name + ': no editor here — the output is read-only']);
+        return;
+      case 'exit': case 'logout':
+        say(['no session to close — you are already home']);
+        return;
+      case 'hello': case 'hi':
+        say(['hi — press ? or type help to see what this terminal can do']);
+        return;
+      case '42':
+        say(['the answer to life, the universe, and everything']);
+        return;
+      case 'coffee': case 'tea':
+        say(['brewing… not enough memory for a cup']);
+        return;
+      case 'git':
+        say(['this is a homepage, not a repository']);
+        return;
+      case 'top': case 'htop':
+        say(['the only process running is you']);
+        return;
+      case 'ssh': case 'curl': case 'wget':
+        say([name + ': no network access from this page']);
+        return;
+      case 'python': case 'node':
+        say([name + ': no interpreter here']);
+        return;
+      default: {
+        const near = nearestCommand(name);
+        say(['zsh: command not found: ' + esc(parts[0])
+          + (near ? ' — did you mean <b>' + esc(near) + '</b>?' : '')]);
+        return;
+      }
+    }
+
+    if (key && open(key, { focus })) return;
+    say(['zsh: command not found: ' + esc(parts[0])]);
+  }
+
+  function complete() {
+    const value = cmdInput.value;
+    const tail = (value.match(/(\S*)$/) || ['', ''])[1].toLowerCase();
+    if (!tail) return;
+    const pool = COMMANDS.concat(slugs, slugs.map((s) => s + '.md'), projectSlugs);
+    const hit = pool.find((c) => c.startsWith(tail) && c !== tail);
+    if (hit) cmdInput.value = value.slice(0, value.length - tail.length) + hit;
+  }
+
+  /* ── explorer drawer (narrow screens) ──────────────────────────────── */
+
+  let drawerOpen = false;
+
+  function setDrawer(open) {
+    drawerOpen = open;
+    if (!treePane) return;
+    treePane.classList.toggle('is-open', open);
+    if (backdrop) backdrop.hidden = !open;
+    if (drawerBtn) drawerBtn.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('is-locked', open);
+    if (open) {
+      const first = $('.tree a', treePane);
+      if (first) first.focus();
+    } else if (drawerBtn && document.activeElement && treePane.contains(document.activeElement)) {
+      drawerBtn.focus();
+    }
+  }
+
+  if (drawerBtn) drawerBtn.addEventListener('click', () => setDrawer(!drawerOpen));
+  if (backdrop) backdrop.addEventListener('click', () => setDrawer(false));
+
+  const narrow = window.matchMedia('(max-width: 860px)');
+  const onNarrow = (e) => { if (!e.matches && drawerOpen) setDrawer(false); };
+  if (narrow.addEventListener) narrow.addEventListener('change', onNarrow);
+  else if (narrow.addListener) narrow.addListener(onNarrow);
+
+  /* ── the two figures: the transformer diagram and the loss curve ───── */
+
+  const viz = {};
+
+  function mountViz() {
+    $$('[data-viz]').forEach((panel) => {
+      const host = $('.viz-body', panel) || panel;
+      const kind = panel.dataset.viz;
+      const api = kind === 'loss' ? window.LossViz : window.ArchViz;
+      if (!api) return;
+      try {
+        viz[panel.id] = api.mount(host, { full: kind === 'full' });
+      } catch (e) { /* the diagrams are progressive enhancement */ }
+    });
+  }
+
+  /* ── boot log ──────────────────────────────────────────────────────── */
+
+  function boot() {
+    const el = $('#boot');
+    if (!el) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem('xh-boot') === '1'; } catch (e) { /* storage unavailable */ }
+    if (reduce || seen) { el.hidden = true; return; }
+    try { sessionStorage.setItem('xh-boot', '1'); } catch (e) { /* ignore */ }
+
+    const lines = [
+      'xunhaolai.github.io — terminal home',
+      'mounting /about /publications /projects /contact … <b>ok</b>',
+      'loading ' + slugs.length + ' figures … <b>ok</b>',
+      'wiring arch.viz … <b>ok</b>',
+      'ready — press <b>?</b> for commands',
+    ];
+    el.hidden = false;
+    const t0 = performance.now();
+    const timers = lines.map((html, i) => setTimeout(() => {
+      const p = document.createElement('p');
+      p.innerHTML = `<i>[ ${(performance.now() - t0).toFixed(6)}]</i> ${html}`;
+      el.append(p);
+    }, i * 110));
+
+    const done = () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(timer);
+      el.hidden = true;
+      window.removeEventListener('keydown', done);
+      window.removeEventListener('pointerdown', done);
+    };
+    const timer = setTimeout(done, 760);
+    window.addEventListener('keydown', done, { once: true });
+    window.addEventListener('pointerdown', done, { once: true });
+  }
+
+  /* ── clock ─────────────────────────────────────────────────────────── */
+
+  const clock = $('#sb-clock');
+  if (clock) {
+    const tick = () => {
+      const d = new Date();
+      clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    };
+    tick();
+    setInterval(tick, 15000);
+  }
+
+  /* ── events ────────────────────────────────────────────────────────── */
+
+  function copyText(text, btn) {
+    const done = () => {
+      btn.textContent = 'copied';
+      setTimeout(() => { btn.textContent = 'copy'; }, 1300);
+    };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-100px;opacity:0';
+      document.body.append(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+      ta.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  document.addEventListener('click', (e) => {
+    const ext = e.target.closest('a[href^="http"]');
+    if (ext) return;
+    const copy = e.target.closest('[data-copy]');
+    if (copy) { copyText(copy.dataset.copy, copy); return; }
+    // only real buttons carry data-cmd; a view's own prompt text must never be clickable
+    const cmdBtn = e.target.closest('button[data-cmd]');
+    if (cmdBtn) { run(cmdBtn.dataset.cmd); return; }
+    const lbTrigger = e.target.closest('[data-lb]');
+    if (lbTrigger) { e.preventDefault(); openLightbox(lbTrigger.dataset.lb, lbTrigger); return; }
+    const opener = e.target.closest('[data-open]');
+    if (opener) { e.preventDefault(); open(opener.dataset.open, { focus: opener.dataset.focus }); }
+  });
+
+  const filtersEl = $('#filters');
+  if (filtersEl) {
+    filtersEl.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-year]');
+      if (!b) return;
+      setFilter(b.dataset.year);
+      open('pubs');
+    });
+  }
+
+  $$('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+  $$('[data-proj-step]').forEach((b) => b.addEventListener('click', () => stepProject(Number(b.dataset.projStep))));
+  $$('[data-lb-step]').forEach((b) => b.addEventListener('click', () => stepLightbox(Number(b.dataset.lbStep))));
+  if (lb) {
+    $('#lb-close').addEventListener('click', closeLightbox);
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+  }
+
+  cmdInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { run(cmdInput.value); cmdInput.value = ''; }
+    else if (e.key === 'ArrowUp') { if (hist > 0) { hist--; cmdInput.value = cmdHistory[hist]; e.preventDefault(); } }
+    else if (e.key === 'ArrowDown') {
+      if (hist < cmdHistory.length - 1) { hist++; cmdInput.value = cmdHistory[hist]; } else { hist = cmdHistory.length; cmdInput.value = ''; }
+      e.preventDefault();
+    } else if (e.key === 'Tab') { e.preventDefault(); complete(); }
+    else if (e.key === 'Escape') {
+      // Esc always means "stop what is on screen", even from the prompt
+      if (matrixRaf) stopMatrix();
+      if (drawerOpen) setDrawer(false);
+      cmdInput.blur();
+    }
+  });
+
+  const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let konami = 0;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.target === cmdInput || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!lb.hidden) {
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowRight') stepLightbox(1);
+      else if (e.key === 'ArrowLeft') stepLightbox(-1);
+      return;
+    }
+    const k = e.key;
+    if (k === 'Escape') {
+      if (matrixRaf) stopMatrix();
+      else if (drawerOpen) setDrawer(false);
+      return;
+    }
+    konami = k === KONAMI[konami] ? konami + 1 : (k === KONAMI[0] ? 1 : 0);
+    if (konami === KONAMI.length) { konami = 0; matrix(); return; }
+
+    if (k === 'j' || k === 'ArrowDown') {
+      cursor = (cursor + 1) % treeItems.length;
+      const a = treeItems[cursor];
+      open(a.dataset.open, { focus: a.dataset.focus });
+      e.preventDefault();
+    } else if (k === 'k' || k === 'ArrowUp') {
+      cursor = (cursor - 1 + treeItems.length) % treeItems.length;
+      const a = treeItems[cursor];
+      open(a.dataset.open, { focus: a.dataset.focus });
+      e.preventDefault();
+    } else if (k === 'n') { (currentKey && currentKey.startsWith('project:') ? stepProject : step)(1); e.preventDefault(); }
+    else if (k === 'p') { (currentKey && currentKey.startsWith('project:') ? stepProject : step)(-1); e.preventDefault(); }
+    else if (k === '/' || k === ':') { cmdInput.focus(); e.preventDefault(); }
+    else if (k === '?') { open('help'); e.preventDefault(); }
+    else if (k === 't') { setTheme(themeName() === 'light' ? 'dark' : 'light'); e.preventDefault(); }
+    else if (k >= '1' && k <= '4') {
+      open(['about', 'pubs', 'projects', 'contact'][Number(k) - 1]);
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    const k = keyFromHash(location.hash);
+    if (k && k !== currentKey) open(k);
+  });
+
+  /* ── start ─────────────────────────────────────────────────────────── */
+
+  setFilter('all');
+  mountViz();
+  paintThemeButton();
+  boot();
+  open(keyFromHash(location.hash) || 'about');
+})();
