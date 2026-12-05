@@ -12,17 +12,12 @@
 <link rel="stylesheet" href="{{ '/assets/css/terminal.css' | relative_url }}">
 <script>
 (function () {
-  // same rule as the homepage: a stored choice wins, otherwise follow the system
+  // same rule as the homepage: dark by default, a stored choice wins
   var d = document.documentElement;
   try {
     var t = localStorage.getItem('xh-theme');
-    if (t === 'light' || t === 'dark') { d.setAttribute('data-theme', t); return; }
+    if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
   } catch (e) { /* storage unavailable */ }
-  try {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      d.setAttribute('data-theme', 'light');
-    }
-  } catch (e) { /* matchMedia unavailable */ }
 })();
 </script>
 </head>

@@ -41,19 +41,13 @@
 <link rel="stylesheet" href="{{ '/assets/css/loss-viz.css' | relative_url }}">
 <script>
 (function () {
-  // the theme is chosen before the first paint, so a reload never flashes the wrong one
+  // dark by default; a stored choice is applied before the first paint, so a reload never flashes
   var d = document.documentElement;
   d.className = 'js';
   try {
     var t = localStorage.getItem('xh-theme');
-    if (t === 'light' || t === 'dark') { d.setAttribute('data-theme', t); return; }
+    if (t === 'light' || t === 'dark') d.setAttribute('data-theme', t);
   } catch (e) { /* storage unavailable */ }
-  // no stored choice yet: follow the system
-  try {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      d.setAttribute('data-theme', 'light');
-    }
-  } catch (e) { /* matchMedia unavailable */ }
 })();
 </script>
 <noscript><style>

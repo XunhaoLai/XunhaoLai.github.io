@@ -50,7 +50,6 @@
 
   const THEME_KEY = 'xh-theme';
   const themeName = () => (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
-  const storedTheme = () => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
 
   function paintThemeButton() {
     if (!themeBtn) return;
@@ -77,13 +76,7 @@
     themeBtn.addEventListener('click', () => setTheme(themeName() === 'light' ? 'dark' : 'light'));
   }
 
-  // until the visitor picks a theme, keep following the system
-  const systemLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-  const followSystem = (e) => { if (!storedTheme()) applyTheme(e.matches ? 'light' : 'dark'); };
-  if (systemLight) {
-    if (typeof systemLight.addEventListener === 'function') systemLight.addEventListener('change', followSystem);
-    else if (typeof systemLight.addListener === 'function') systemLight.addListener(followSystem);
-  }
+  // the page opens dark; the toggle stores a choice, and that choice then wins
 
   /* ── render timing + sparkline ─────────────────────────────────────── */
 
