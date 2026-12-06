@@ -260,6 +260,8 @@ ul, ol { list-style: none; }
 .ln--dim { color: var(--faint); }
 
 .lnk a { margin-right: 12px; }
+/* a links row whose links sit side by side with no separator text between them */
+.ln--links a + a { margin-left: 12px; }
 
 .cp {
   margin-left: 10px; padding: 0 7px; border: 1px solid var(--line); border-radius: 3px;
@@ -283,6 +285,14 @@ ul, ol { list-style: none; }
 .h1 { font: 500 26px/1.25 var(--mono); color: var(--bright); letter-spacing: -.01em; }
 .h1 .cn { margin-left: 10px; font-size: 20px; color: var(--dim); font-weight: 400; white-space: nowrap; }
 .affil { margin-top: 8px; color: var(--dim); font-size: 13.5px; text-wrap: balance; }
+
+/* two-column rows: the label hangs in the gutter and every line of the value
+   starts in the same column, so a line that wraps stays aligned */
+.ln--kv { --kv: 19ch; padding-left: calc(6ch + var(--kv)); }
+.ln--kv--sm { --kv: 12ch; }
+.ln--kv .k { width: var(--kv); margin-left: calc(-1 * var(--kv)); }
+/* the second and later lines of a row: the detail under the headline value */
+.ln--sub { color: var(--dim); }
 
 .viz-panel { border: 1px solid var(--line); background: var(--win); }
 .viz-panel .pane-title { border-bottom: 1px solid var(--line); }
@@ -455,6 +465,12 @@ ul, ol { list-style: none; }
   .workbench { grid-template-columns: minmax(0, 1fr); }
   .sb-menu { display: inline-block; }
   .sb-spark, .sb-metric, .sb-host { display: none; }
+  /* the session label is longer than the path it replaced, so the bar tightens up
+     instead of pushing past the viewport; the command bar already shows the cwd */
+  .statusbar { gap: 6px; padding: 0 8px; font-size: 11.5px; }
+  .sb-right { gap: 8px; }
+  .sb-cwd { display: none; }
+  .sb-session { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
   /* the explorer turns into a drawer instead of a second top row */
   .pane--tree {
@@ -472,6 +488,9 @@ ul, ol { list-style: none; }
   .thumb { width: 108px; height: 76px; }
   .k { width: 9ch; }
   .kc { display: block; width: auto; }
+  /* a two-column row stacks: the label takes its own line, the value follows */
+  .ln--kv { padding-left: 4ch; }
+  .ln--kv .k { display: block; width: auto; margin-left: 0; }
   .ln--proj .d, .ln--proj .lnk { padding-left: 0; }
   .cmdbar { position: sticky; bottom: 0; }
   .cmdbar .chips { display: none; }

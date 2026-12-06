@@ -520,14 +520,16 @@
 
   const BIB = {
     flexprefill: { type: 'inproceedings', venue: 'International Conference on Learning Representations', year: '2025', url: 'https://arxiv.org/abs/2502.20766' },
+    rla: { type: 'inproceedings', venue: 'Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing', year: '2026', url: 'https://aclanthology.org/2026.emnlp-main.2394/' },
     msa: { type: 'article', venue: 'arXiv preprint arXiv:2606.13392', year: '2026', url: 'https://arxiv.org/abs/2606.13392' },
-    m2: { type: 'article', venue: 'arXiv preprint arXiv:2605.26494', year: '2026', url: 'https://arxiv.org/abs/2605.26494' },
-    pma: { type: 'article', venue: 'arXiv preprint arXiv:2505.12082', year: '2025', url: 'https://arxiv.org/abs/2505.12082' },
-    fira: { type: 'article', venue: 'arXiv preprint arXiv:2410.01623', year: '2024', url: 'https://arxiv.org/abs/2410.01623' },
+    m2: { type: 'article', venue: 'arXiv preprint arXiv:2605.26494', year: '2026', url: 'https://arxiv.org/abs/2605.26494', authors: 'MiniMax Team and Xunhao Lai and others' },
+    pma: { type: 'inproceedings', venue: 'Advances in Neural Information Processing Systems', year: '2025', url: 'https://arxiv.org/abs/2505.12082' },
+    fira: { type: 'inproceedings', venue: 'Advances in Neural Information Processing Systems', year: '2025', url: 'https://arxiv.org/abs/2410.01623' },
+    seed15: { type: 'article', venue: 'arXiv preprint arXiv:2504.13914', year: '2025', url: 'https://arxiv.org/abs/2504.13914', authors: 'ByteDance Seed and Xunhao Lai and others' },
   };
 
   function bibAuthors(list) {
-    return list.split(',').map((s) => s.trim()).filter((s) => s && s !== 'et al.').map((s) => {
+    return list.split(',').map((s) => s.trim()).filter((s) => s && s !== 'et al.' && !/^(\.\.\.|…)$/.test(s)).map((s) => {
       const p = s.split(/\s+/);
       return p.length < 2 ? s : p[p.length - 1] + ', ' + p.slice(0, -1).join(' ');
     }).join(' and ');
@@ -537,11 +539,17 @@
     const v = viewByKey.get('paper:' + slug);
     const meta = BIB[slug];
     if (!v || !meta) return null;
-    const authors = bibAuthors($$('.ln--au', v).map((el) => el.textContent).join(' '));
+    // a group author ("MiniMax Team") must not be turned into "Team, MiniMax", so
+    // entries with an organisation pass their author string in directly
+    const authors = meta.authors || bibAuthors($$('.ln--au', v).map((el) => el.textContent).join(' '));
+    // data-title is the short label for the tree and the live region; the entry needs
+    // the full title, which the publications list carries (and never scrambles)
+    const row = $('#pubs .ln--paper[data-open="paper:' + slug + '"] .pt-h a');
+    const title = (row && row.textContent.trim()) || v.dataset.title;
     const key = 'lai' + meta.year + slug;
     return [
       '@' + meta.type + '{' + key + ',',
-      '  title     = {' + v.dataset.title + '},',
+      '  title     = {' + title + '},',
       '  author    = {' + authors + '},',
       (meta.type === 'inproceedings' ? '  booktitle = {' : '  journal   = {') + meta.venue + '},',
       '  year      = {' + meta.year + '},',
@@ -880,7 +888,7 @@
     const lines = [
       'xunhaolai.github.io — terminal home',
       'mounting /about /publications /projects /contact … <b>ok</b>',
-      'loading ' + slugs.length + ' figures … <b>ok</b>',
+      'loading ' + $$('.ln--fig').length + ' figures … <b>ok</b>',
       'wiring arch.viz … <b>ok</b>',
       'ready — press <b>?</b> for commands',
     ];

@@ -2,7 +2,7 @@
 permalink: /
 layout: terminal
 title: "Xunhao Lai"
-description: "Master’s student at Peking University. Research on long-context LLMs, efficient attention mechanisms, and the efficiency of model training and inference."
+description: "Research scientist at MiniMax. My research focuses on efficient model scaling — the co-design of algorithms, infrastructure and data."
 redirect_from:
   - /about/
   - /about.html
@@ -12,13 +12,13 @@ redirect_from:
 
   <header class="statusbar">
     <button class="sb-menu" id="drawer-open" type="button" aria-label="Open the file explorer" aria-expanded="false" aria-controls="tree-pane">files</button>
-    <span class="sb-session">xunhaolai@pku</span>
+    <span class="sb-session">xunhaolai@minimax</span>
     <span class="sb-cwd" id="sb-cwd">~</span>
     <div class="sb-right">
       <canvas class="sb-spark" id="spark" width="144" height="36" aria-hidden="true"></canvas>
       <span class="sb-metric" id="sb-metric">render —</span>
       <button class="sb-theme" id="theme-toggle" type="button" aria-label="Switch theme">theme: dark</button>
-      <span class="sb-host">pku · beijing</span>
+      <span class="sb-host">minimax · beijing</span>
       <span class="sb-clock" id="sb-clock">--:--</span>
     </div>
   </header>
@@ -30,13 +30,15 @@ redirect_from:
       <nav class="tree" id="tree" aria-label="Files">
         <a href="#about" data-open="about"><span class="dot"></span><span class="nm">about.md</span></a>
         <div class="grp">
-          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">5</span></a>
+          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">7</span></a>
           <div class="kids">
             <a href="#paper-flexprefill" data-open="paper:flexprefill"><span class="dot"></span><span class="nm">flexprefill.md</span><span class="tag">ICLR</span></a>
+            <a href="#paper-rla" data-open="paper:rla"><span class="dot"></span><span class="nm">rla.md</span><span class="tag">EMNLP</span></a>
             <a href="#paper-msa" data-open="paper:msa"><span class="dot"></span><span class="nm">msa.md</span><span class="tag">arXiv</span></a>
             <a href="#paper-m2" data-open="paper:m2"><span class="dot"></span><span class="nm">m2.md</span><span class="tag">arXiv</span></a>
-            <a href="#paper-pma" data-open="paper:pma"><span class="dot"></span><span class="nm">pma.md</span><span class="tag">arXiv</span></a>
-            <a href="#paper-fira" data-open="paper:fira"><span class="dot"></span><span class="nm">fira.md</span><span class="tag">arXiv</span></a>
+            <a href="#paper-pma" data-open="paper:pma"><span class="dot"></span><span class="nm">pma.md</span><span class="tag">NeurIPS</span></a>
+            <a href="#paper-fira" data-open="paper:fira"><span class="dot"></span><span class="nm">fira.md</span><span class="tag">NeurIPS</span></a>
+            <a href="#paper-seed15" data-open="paper:seed15"><span class="dot"></span><span class="nm">seed15.md</span><span class="tag">arXiv</span></a>
           </div>
         </div>
         <div class="grp">
@@ -56,22 +58,41 @@ redirect_from:
       <div class="view-scroll" id="view-scroll">
 
         <section class="view is-active" id="about" data-view="about" data-path="~" data-prompt="cat about.md" data-title="About">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~</span> %</span> <span class="cmd">cat about.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">cat about.md</span></div>
           <div class="ln ln--block">
             <p class="h1"><span data-scramble>Xunhao Lai</span> <span class="cn">赖勋豪</span></p>
-            <p class="affil">Master’s student · <a href="https://sai.pku.edu.cn/znxyenglish/">School of Intelligence Science and Technology</a>, <a href="https://english.pku.edu.cn">Peking University</a> · Beijing</p>
+            <p class="affil">Research scientist · MiniMax · Beijing</p>
             <div class="hero-bio">
-              <div class="ln ln--txt">My research focuses on natural language processing</div>
-              <div class="ln ln--txt">and large language models.</div>
-              <div class="ln ln--txt">Specifically, I concentrate on long context models,</div>
-              <div class="ln ln--txt">exploring innovative and efficient attention</div>
-              <div class="ln ln--txt">mechanisms, as well as optimizing the efficiency of</div>
-              <div class="ln ln--txt">model training and inference.</div>
-              <div class="ln ln--gap"></div>
-              <div class="ln ln--txt">Before that, I was an undergraduate student at</div>
-              <div class="ln ln--txt"><a href="https://yuanpei.pku.edu.cn/en/">Yuan Pei College, Peking University</a>.</div>
+              <div class="ln ln--txt">My research focuses on efficient model scaling —</div>
+              <div class="ln ln--txt">the co-design of algorithms, infrastructure and data.</div>
+              <div class="ln ln--txt">I explore model architectures and training methods</div>
+              <div class="ln ln--txt">that are efficient in training, inference and data</div>
+              <div class="ln ln--txt">under resource constraints.</div>
             </div>
           </div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="k">education</span></div>
+          <div class="ln ln--txt ln--kv"><span class="k">Peking University</span>School of Intelligence Science and Technology</div>
+          <div class="ln ln--txt ln--kv ln--sub">Master’s degree, Machine Learning · 2023 – 2026</div>
+          <div class="ln ln--txt ln--kv"><span class="k">Peking University</span>Yuanpei College</div>
+          <div class="ln ln--txt ln--kv ln--sub">Bachelor’s degree, Data Science and Big Data Technology · 2019 – 2023</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="k">experience</span></div>
+          <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">MiniMax</span>Research scientist · General Model Team · Jun 2025 – present</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Model architecture and pre-training — I take part in the</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">architecture design and pre-training of MiniMax’s M2, M3 and M4</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">models, co-designing hardware and algorithms so that they train</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">and infer efficiently across multiple GPU types.</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">ByteDance</span>Intern · Seed Foundation Model · Mar 2024 – Jun 2025 · 1 yr 4 mos</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Long-context acceleration — I research training and inference</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">acceleration for long-context models, and explore and</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">experimentally study different components of model architecture.</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">Zhipu AI</span>Intern · Enterprise Application Division · Oct 2023 – Feb 2024 · 5 mos</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Enterprise ChatBI — I took part in building a ChatBI system for</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">enterprises using LLMs, and was responsible for developing the</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">natural-language-to-SQL (NL2SQL) model through post-training.</div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">Email</a> · <a href="#pubs" data-open="pubs">Publications</a></div>
           <div class="ln ln--gap"></div>
@@ -87,17 +108,11 @@ redirect_from:
               </div>
             </div>
           </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">sysinfo</span></div>
-          <div class="ln ln--txt"><span class="k k--ind">papers</span>5 · 1 ICLR Oral</div>
-          <div class="ln ln--txt"><span class="k k--ind">projects</span>3 · open source</div>
-          <div class="ln ln--txt"><span class="k k--ind">focus</span>long context · efficient attention</div>
-          <div class="ln ln--txt"><span class="k k--ind">based in</span>Beijing · Peking University</div>
         </section>
 
         <section class="view" id="pubs" data-view="pubs" data-path="~/publications" data-prompt="ls publications/" data-title="Publications">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">ls publications/</span></div>
-          <div class="ln ln--txt"><span class="k">total</span><span id="pubs-count">5 papers</span> · <span class="k k--inline">filter</span> <span class="filters" id="filters" role="group" aria-label="Filter by year"><button type="button" data-year="all" aria-pressed="true">all</button><button type="button" data-year="2026" aria-pressed="false">2026</button><button type="button" data-year="2025" aria-pressed="false">2025</button><button type="button" data-year="2024" aria-pressed="false">2024</button></span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">ls publications/</span></div>
+          <div class="ln ln--txt"><span class="k">total</span><span id="pubs-count">7 papers</span> · <span class="k k--inline">filter</span> <span class="filters" id="filters" role="group" aria-label="Filter by year"><button type="button" data-year="all" aria-pressed="true">all</button><button type="button" data-year="2026" aria-pressed="false">2026</button><button type="button" data-year="2025" aria-pressed="false">2025</button></span></div>
           <div class="ln ln--gap"></div>
 
           <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:flexprefill">
@@ -109,10 +124,19 @@ redirect_from:
             </div>
           </div>
 
+          <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:rla">
+            <img class="thumb" src="/images/about_rla_thumb.jpg" alt="Residual linear attention block with the dashed residual path and the α, β, γ gates" width="300" height="241" loading="lazy">
+            <div class="pt">
+              <p class="pt-h"><span class="idx">2</span><a href="#paper-rla">Enhancing Linear Attention with Residual Learning</a> <span class="v">EMNLP 2026</span></p>
+              <p class="au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</p>
+              <p class="lnk"><a href="https://arxiv.org/abs/2509.25223">arXiv</a><a href="https://aclanthology.org/2026.emnlp-main.2394/">ACL</a></p>
+            </div>
+          </div>
+
           <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:msa">
             <img class="thumb" src="/images/about_msa_thumb.jpg" alt="Per-token attention FLOPs and benchmark scores" width="300" height="217" loading="lazy">
             <div class="pt">
-              <p class="pt-h"><span class="idx">2</span><a href="#paper-msa">MiniMax Sparse Attention</a> <span class="v">arXiv 2026</span></p>
+              <p class="pt-h"><span class="idx">3</span><a href="#paper-msa">MiniMax Sparse Attention</a> <span class="v">arXiv 2026</span></p>
               <p class="au"><b>Xunhao Lai</b>, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu, Lunbin Zeng, Xiaolong Li, Haohai Sun, Haichao Zhu, Vito Zhang, Jinkai Hu, Jiayao Li, Rui Gao, Zekun Li, Songquan Zhu, Jingkai Zhou, Pengyu Zhao</p>
               <p class="lnk"><a href="https://arxiv.org/abs/2606.13392">arXiv</a><a href="https://github.com/MiniMax-AI/MSA">code</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a></p>
             </div>
@@ -121,7 +145,7 @@ redirect_from:
           <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:m2">
             <img class="thumb" src="/images/about_m2_thumb.jpg" alt="Benchmark comparison of M2.7, M2.5 and other models" width="300" height="253" loading="lazy">
             <div class="pt">
-              <p class="pt-h"><span class="idx">3</span><a href="#paper-m2">The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</a> <span class="v">arXiv 2026</span></p>
+              <p class="pt-h"><span class="idx">4</span><a href="#paper-m2">The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</a> <span class="v">arXiv 2026</span></p>
               <p class="au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
               <p class="lnk"><a href="https://arxiv.org/abs/2605.26494">arXiv</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a></p>
             </div>
@@ -130,24 +154,33 @@ redirect_from:
           <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:pma">
             <img class="thumb" src="/images/about_pma_thumb.jpg" alt="Model merging results across dense and MoE models" width="300" height="250" loading="lazy">
             <div class="pt">
-              <p class="pt-h"><span class="idx">4</span><a href="#paper-pma">Model Merging in Pre-training of Large Language Models</a> <span class="v">arXiv 2025</span></p>
+              <p class="pt-h"><span class="idx">5</span><a href="#paper-pma">Model Merging in Pre-training of Large Language Models</a> <span class="v">NeurIPS 2025</span></p>
               <p class="au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu, Jianqiao Lu, Ziwen Xu, Mengzhao Chen, Minrui Wang, Shiyi Zhan, Jin Ma, <b>Xunhao Lai</b>, Deyi Liu, Yao Luo, Xingyan Bin, Hongbin Ren, Mingji Han, Wenhao Hao, Bairen Yi, LingJun Liu, Bole Ma, Xiaoying Jia, Xun Zhou, Siyuan Qiao, Liang Xiang, Yonghui Wu</p>
               <p class="lnk"><a href="https://arxiv.org/abs/2505.12082">arXiv</a></p>
             </div>
           </div>
 
-          <div class="ln ln--block ln--paper" data-year="2024" data-open="paper:fira">
+          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:fira">
             <img class="thumb" src="/images/about_fira_thumb.jpg" alt="Fira training curves" width="300" height="220" loading="lazy">
             <div class="pt">
-              <p class="pt-h"><span class="idx">5</span><a href="#paper-fira">Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</a> <span class="v">arXiv 2024</span></p>
+              <p class="pt-h"><span class="idx">6</span><a href="#paper-fira">Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</a> <span class="v">NeurIPS 2025</span></p>
               <p class="au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue, Ye Yuan, Guoren Wang</p>
               <p class="lnk"><a href="https://arxiv.org/abs/2410.01623">arXiv</a><a href="https://github.com/xichen-fy/Fira">code</a></p>
+            </div>
+          </div>
+
+          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:seed15">
+            <img class="thumb" src="/images/about_seed15_thumb.jpg" alt="Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high" width="300" height="171" loading="lazy">
+            <div class="pt">
+              <p class="pt-h"><span class="idx">7</span><a href="#paper-seed15">Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</a> <span class="v">arXiv 2025</span></p>
+              <p class="au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</p>
+              <p class="lnk"><a href="https://arxiv.org/abs/2504.13914">arXiv</a></p>
             </div>
           </div>
         </section>
 
         <section class="view" id="paper-flexprefill" data-view="paper" data-slug="flexprefill" data-path="~/publications" data-prompt="cat publications/flexprefill.md" data-title="FlexPrefill">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/flexprefill.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/flexprefill.md</span></div>
           <div class="ln ln--block ln--fig">
             <button class="fig" type="button" data-lb="flexprefill" aria-label="Enlarge the FlexPrefill figure">
               <img src="/images/about_flexprefill.jpg" alt="Accuracy versus throughput for sparse attention methods" width="952" height="657">
@@ -163,16 +196,45 @@ redirect_from:
           <div class="ln ln--txt ln--ab">LLMs that dynamically adjusts attention patterns in real-time,</div>
           <div class="ln ln--txt ln--ab">improving speed and accuracy in long-sequence inference.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://arxiv.org/abs/2502.20766">arXiv</a><a href="https://github.com/bytedance/FlexPrefill">code</a><button class="cp js-only" type="button" data-cmd="bib flexprefill">bibtex</button></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2502.20766">arXiv</a><a href="https://github.com/bytedance/FlexPrefill">code</a><button class="cp js-only" type="button" data-cmd="bib flexprefill">bibtex</button></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>Fira</span></button>
+            <button type="button" data-step="-1"><i>‹ prev</i><span>Seed1.5-Thinking</span></button>
+            <button type="button" class="next" data-step="1"><i>next ›</i><span>Enhancing Linear Attention</span></button>
+          </div>
+        </section>
+
+        <section class="view" id="paper-rla" data-view="paper" data-slug="rla" data-path="~/publications" data-prompt="cat publications/rla.md" data-title="Enhancing Linear Attention with Residual Learning">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/rla.md</span></div>
+          <div class="ln ln--block ln--fig">
+            <button class="fig" type="button" data-lb="rla" aria-label="Enlarge the RLA figure">
+              <img src="/images/about_rla.png" alt="Residual linear attention block with the dashed residual path and the α, β, γ gates" width="1228" height="988">
+            </button>
+            <p class="cap"><b>fig.</b> Residual linear attention block with the dashed residual path and the α, β, γ gates <span class="js-only">— click to enlarge</span></p>
+          </div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="v">EMNLP 2026</span></div>
+          <div class="ln ln--txt ln--title"><span data-scramble>Enhancing Linear Attention with Residual Learning</span></div>
+          <div class="ln ln--txt ln--au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--ab">Linear attention is revisited through a prediction-correction lens:</div>
+          <div class="ln ln--txt ln--ab">prevalent variants reduce to a historical prediction plus a</div>
+          <div class="ln ln--txt ln--ab">single-token correction, which creates an expressivity bottleneck.</div>
+          <div class="ln ln--txt ln--ab">Residual Linear Attention (RLA) adds an explicit residual-fitting</div>
+          <div class="ln ln--txt ln--ab">state, and a delta-rule version (RDN) adds adaptive gating and</div>
+          <div class="ln ln--txt ln--ab">residual clipping. Both keep linear time and memory and outperform</div>
+          <div class="ln ln--txt ln--ab">their baselines on language modeling and recall-intensive tasks.</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2509.25223">arXiv</a><a href="https://aclanthology.org/2026.emnlp-main.2394/">ACL</a><button class="cp js-only" type="button" data-cmd="bib rla">bibtex</button></div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--block pager">
+            <button type="button" data-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
             <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention</span></button>
           </div>
         </section>
 
         <section class="view" id="paper-msa" data-view="paper" data-slug="msa" data-path="~/publications" data-prompt="cat publications/msa.md" data-title="MiniMax Sparse Attention">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa.md</span></div>
           <div class="ln ln--block ln--fig">
             <button class="fig" type="button" data-lb="msa" aria-label="Enlarge the MiniMax Sparse Attention figure">
               <img src="/images/about_msa.png" alt="Per-token attention FLOPs and benchmark scores" width="844" height="612">
@@ -193,16 +255,16 @@ redirect_from:
           <div class="ln ln--txt ln--ab">delivering practical million-token inference speedups in both</div>
           <div class="ln ln--txt ln--ab">prefilling and decoding.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://arxiv.org/abs/2606.13392">arXiv</a><a href="https://github.com/MiniMax-AI/MSA">code</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a><button class="cp js-only" type="button" data-cmd="bib msa">bibtex</button></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2606.13392">arXiv</a><a href="https://github.com/MiniMax-AI/MSA">code</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a><button class="cp js-only" type="button" data-cmd="bib msa">bibtex</button></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
+            <button type="button" data-step="-1"><i>‹ prev</i><span>Enhancing Linear Attention</span></button>
             <button type="button" class="next" data-step="1"><i>next ›</i><span>The MiniMax-M2 Series</span></button>
           </div>
         </section>
 
         <section class="view" id="paper-m2" data-view="paper" data-slug="m2" data-path="~/publications" data-prompt="cat publications/m2.md" data-title="The MiniMax-M2 Series">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/m2.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/m2.md</span></div>
           <div class="ln ln--block ln--fig">
             <button class="fig" type="button" data-lb="m2" aria-label="Enlarge the MiniMax-M2 figure">
               <img src="/images/about_m2.png" alt="Benchmark comparison of M2.7, M2.5 and other models" width="488" height="412">
@@ -219,7 +281,7 @@ redirect_from:
           <div class="ln ln--txt ln--ab">RL to deliver strong real-world intelligence with only 9.8B</div>
           <div class="ln ln--txt ln--ab">activated parameters per token.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://arxiv.org/abs/2605.26494">arXiv</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a><button class="cp js-only" type="button" data-cmd="bib m2">bibtex</button></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2605.26494">arXiv</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a><button class="cp js-only" type="button" data-cmd="bib m2">bibtex</button></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block pager">
             <button type="button" data-step="-1"><i>‹ prev</i><span>MiniMax Sparse Attention</span></button>
@@ -228,7 +290,7 @@ redirect_from:
         </section>
 
         <section class="view" id="paper-pma" data-view="paper" data-slug="pma" data-path="~/publications" data-prompt="cat publications/pma.md" data-title="Model Merging in Pre-training of Large Language Models">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/pma.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/pma.md</span></div>
           <div class="ln ln--block ln--fig">
             <button class="fig" type="button" data-lb="pma" aria-label="Enlarge the Model Merging figure">
               <img src="/images/about_pma.png" alt="Model merging results across dense and MoE models" width="1084" height="906">
@@ -236,7 +298,7 @@ redirect_from:
             <p class="cap"><b>fig.</b> Model merging results across dense and MoE models <span class="js-only">— click to enlarge</span></p>
           </div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">arXiv 2025</span></div>
+          <div class="ln ln--txt"><span class="v">NeurIPS 2025</span></div>
           <div class="ln ln--txt ln--title"><span data-scramble>Model Merging in Pre-training of Large Language Models</span></div>
           <div class="ln ln--txt ln--au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu,</div>
           <div class="ln ln--txt ln--au">Jianqiao Lu, Ziwen Xu, Mengzhao Chen, Minrui Wang, Shiyi Zhan,</div>
@@ -249,7 +311,7 @@ redirect_from:
           <div class="ln ln--txt ln--ab">checkpoints improves performance and provides ablation-driven</div>
           <div class="ln ln--txt ln--ab">insights.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://arxiv.org/abs/2505.12082">arXiv</a><button class="cp js-only" type="button" data-cmd="bib pma">bibtex</button></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2505.12082">arXiv</a><button class="cp js-only" type="button" data-cmd="bib pma">bibtex</button></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block pager">
             <button type="button" data-step="-1"><i>‹ prev</i><span>The MiniMax-M2 Series</span></button>
@@ -258,7 +320,7 @@ redirect_from:
         </section>
 
         <section class="view" id="paper-fira" data-view="paper" data-slug="fira" data-path="~/publications" data-prompt="cat publications/fira.md" data-title="Fira">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/fira.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/fira.md</span></div>
           <div class="ln ln--block ln--fig">
             <button class="fig" type="button" data-lb="fira" aria-label="Enlarge the Fira figure">
               <img src="/images/about_fira.jpg" alt="Fira training curves" width="887" height="652">
@@ -266,7 +328,7 @@ redirect_from:
             <p class="cap"><b>fig.</b> Fira training curves <span class="js-only">— click to enlarge</span></p>
           </div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">arXiv 2024</span></div>
+          <div class="ln ln--txt"><span class="v">NeurIPS 2025</span></div>
           <div class="ln ln--txt ln--title"><span data-scramble>Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</span></div>
           <div class="ln ln--txt ln--au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue,</div>
           <div class="ln ln--txt ln--au">Ye Yuan, Guoren Wang</div>
@@ -275,16 +337,43 @@ redirect_from:
           <div class="ln ln--txt ln--ab">full-rank training performance while maintaining low-rank</div>
           <div class="ln ln--txt ln--ab">memory efficiency in both pre-training and fine-tuning.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://arxiv.org/abs/2410.01623">arXiv</a><a href="https://github.com/xichen-fy/Fira">code</a><button class="cp js-only" type="button" data-cmd="bib fira">bibtex</button></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2410.01623">arXiv</a><a href="https://github.com/xichen-fy/Fira">code</a><button class="cp js-only" type="button" data-cmd="bib fira">bibtex</button></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block pager">
             <button type="button" data-step="-1"><i>‹ prev</i><span>Model Merging in Pre-training</span></button>
+            <button type="button" class="next" data-step="1"><i>next ›</i><span>Seed1.5-Thinking</span></button>
+          </div>
+        </section>
+
+        <section class="view" id="paper-seed15" data-view="paper" data-slug="seed15" data-path="~/publications" data-prompt="cat publications/seed15.md" data-title="Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/seed15.md</span></div>
+          <div class="ln ln--block ln--fig">
+            <button class="fig" type="button" data-lb="seed15" aria-label="Enlarge the Seed1.5-Thinking figure">
+              <img src="/images/about_seed15.png" alt="Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high" width="1568" height="896">
+            </button>
+            <p class="cap"><b>fig.</b> Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high <span class="js-only">— click to enlarge</span></p>
+          </div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="v">arXiv 2025</span></div>
+          <div class="ln ln--txt ln--title"><span data-scramble>Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</span></div>
+          <div class="ln ln--txt ln--au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--ab">Seed1.5-Thinking reasons before responding, reaching 86.7 on</div>
+          <div class="ln ln--txt ln--ab">AIME 2024, 55.0 on Codeforces and 77.3 on GPQA, and beating</div>
+          <div class="ln ln--txt ln--ab">DeepSeek R1 by 8% in win rate on non-reasoning tasks. It is a</div>
+          <div class="ln ln--txt ln--ab">Mixture-of-Experts model with 20B activated and 200B total</div>
+          <div class="ln ln--txt ln--ab">parameters, trained with large-scale reinforcement learning.</div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2504.13914">arXiv</a><button class="cp js-only" type="button" data-cmd="bib seed15">bibtex</button></div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--block pager">
+            <button type="button" data-step="-1"><i>‹ prev</i><span>Fira</span></button>
             <button type="button" class="next" data-step="1"><i>next ›</i><span>FlexPrefill</span></button>
           </div>
         </section>
 
         <section class="view" id="projects" data-view="projects" data-path="~/projects" data-prompt="ls projects/" data-title="Open-source projects">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/projects</span> %</span> <span class="cmd">ls projects/</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">ls projects/</span></div>
           <div class="ln ln--txt"><span class="k">total</span>3 repositories</div>
           <div class="ln ln--gap"></div>
 
@@ -316,7 +405,7 @@ redirect_from:
         </section>
 
         <section class="view" id="project-native-sparse-attention-triton" data-view="project" data-slug="native-sparse-attention-triton" data-path="~/projects" data-prompt="cat projects/native-sparse-attention-triton.md" data-title="native-sparse-attention-triton">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/native-sparse-attention-triton.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/native-sparse-attention-triton.md</span></div>
           <div class="ln ln--txt"><span class="v">open source</span></div>
           <div class="ln ln--txt ln--title"><span data-scramble>native-sparse-attention-triton</span></div>
           <div class="ln ln--gap"></div>
@@ -333,7 +422,7 @@ redirect_from:
         </section>
 
         <section class="view" id="project-flexprefill-code" data-view="project" data-slug="flexprefill-code" data-path="~/projects" data-prompt="cat projects/flexprefill-code.md" data-title="FlexPrefill">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/flexprefill-code.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/flexprefill-code.md</span></div>
           <div class="ln ln--txt"><span class="v">open source</span></div>
           <div class="ln ln--txt ln--title"><span data-scramble>FlexPrefill</span></div>
           <div class="ln ln--gap"></div>
@@ -350,7 +439,7 @@ redirect_from:
         </section>
 
         <section class="view" id="project-ring-sliding-window-attention" data-view="project" data-slug="ring-sliding-window-attention" data-path="~/projects" data-prompt="cat projects/ring-sliding-window-attention.md" data-title="ring-sliding-window-attention">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/ring-sliding-window-attention.md</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/ring-sliding-window-attention.md</span></div>
           <div class="ln ln--txt"><span class="v">open source</span></div>
           <div class="ln ln--txt ln--title"><span data-scramble>ring-sliding-window-attention</span></div>
           <div class="ln ln--gap"></div>
@@ -367,7 +456,7 @@ redirect_from:
         </section>
 
         <section class="view" id="arch" data-view="arch" data-path="~" data-prompt="viz arch.viz" data-title="Transformer architecture">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~</span> %</span> <span class="cmd">viz arch.viz</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">viz arch.viz</span></div>
           <div class="ln ln--block ln--flush">
             <div class="viz-panel viz-panel--full" id="viz-full" data-viz="full">
               <div class="pane-title">arch.viz <span class="sub">click a token to pin it</span></div>
@@ -377,19 +466,19 @@ redirect_from:
         </section>
 
         <section class="view" id="out" data-view="out" data-path="~" data-prompt="out" data-title="Output">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~</span> %</span> <span class="cmd"></span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd"></span></div>
           <div class="out-body" id="out-body"></div>
         </section>
 
         <section class="view" id="contact" data-view="contact" data-path="~" data-prompt="cat contact.txt" data-title="Contact">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~</span> %</span> <span class="cmd">cat contact.txt</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">cat contact.txt</span></div>
           <div class="ln ln--txt"><span class="k">email</span><a href="mailto:laixunhao@pku.edu.cn">laixunhao@pku.edu.cn</a><button class="cp" type="button" data-copy="laixunhao@pku.edu.cn">copy</button></div>
-          <div class="ln ln--txt"><span class="k">address</span>Peking University, Beijing, China</div>
+          <div class="ln ln--txt"><span class="k">address</span>Beijing, China</div>
           <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a></div>
         </section>
 
         <section class="view" id="help" data-view="help" data-path="~" data-prompt="help" data-title="Help">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@pku <span class="d">~</span> %</span> <span class="cmd">help</span></div>
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">help</span></div>
           <div class="ln ln--txt"><span class="k">commands</span></div>
           <div class="ln ln--txt"><span class="kc">about · whoami</span>bio and research focus</div>
           <div class="ln ln--txt"><span class="kc">pubs · ls publications/</span>every paper with a thumbnail</div>
@@ -400,7 +489,7 @@ redirect_from:
           <div class="ln ln--txt"><span class="kc">arch · viz arch.viz</span>interactive transformer diagram</div>
           <div class="ln ln--txt"><span class="kc">contact</span>how to reach me</div>
           <div class="ln ln--txt"><span class="kc">next · prev</span>step through papers or projects</div>
-          <div class="ln ln--txt"><span class="kc">filter &lt;year&gt;</span>all, 2026, 2025, 2024</div>
+          <div class="ln ln--txt"><span class="kc">filter &lt;year&gt;</span>all, 2026, 2025</div>
           <div class="ln ln--txt"><span class="kc">theme &lt;dark|light&gt;</span>switch the colour scheme</div>
           <div class="ln ln--txt"><span class="kc">random</span>open a random paper</div>
           <div class="ln ln--txt"><span class="kc">clear</span>redraw the current view</div>
@@ -444,7 +533,7 @@ redirect_from:
   <div class="cmdbar">
     <div class="cmd-msg" id="cmd-msg" role="status"></div>
     <div class="cmd-row">
-      <span class="prompt">xunhaolai@pku <span class="d" id="cmd-cwd">~</span> %</span>
+      <span class="prompt">xunhaolai@minimax <span class="d" id="cmd-cwd">~</span> %</span>
       <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="help">
       <div class="chips" id="chips">
         <button type="button" data-cmd="pubs">pubs</button>
