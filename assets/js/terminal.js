@@ -56,6 +56,34 @@
   const themeName = () => (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
   const isZh = () => (window.XHI18n ? window.XHI18n.isZh() : root.getAttribute('data-lang') === 'zh');
   let sparkColor = token('--blue', '#79c0ff');
+  let i18nPromise = null;
+  let langSeq = 0;
+
+  function loadI18n() {
+    if (window.XHI18n) return Promise.resolve(window.XHI18n);
+    if (i18nPromise) return i18nPromise;
+    i18nPromise = new Promise((resolve, reject) => {
+      const existing = window.__xhI18nScript;
+      const reuse = !!(existing && !existing.dataset.err);
+      const s = reuse ? existing : document.createElement('script');
+      const onLoad = () => {
+        if (window.XHI18n) resolve(window.XHI18n);
+        else { i18nPromise = null; reject(new Error('XHI18n missing')); }
+      };
+      const onErr = () => {
+        i18nPromise = null;
+        reject(new Error('i18n load failed'));
+      };
+      s.addEventListener('load', onLoad, { once: true });
+      s.addEventListener('error', onErr, { once: true });
+      if (!reuse) {
+        s.src = '/assets/js/i18n.js';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+    });
+    return i18nPromise;
+  }
 
   function paintThemeButton() {
     if (!themeBtn) return;
@@ -82,6 +110,14 @@
     }
   }
 
+  function syncLangChrome() {
+    paintLangButton();
+    paintThemeButton();
+    setFilter();
+    const active = currentKey ? viewByKey.get(currentKey) : null;
+    if (active) syncTitle(active);
+  }
+
   function applyTheme(t) {
     root.setAttribute('data-theme', t);
     if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#f4f6f9' : '#0f1116');
@@ -98,20 +134,38 @@
     return true;
   }
 
-  function setLang(l) {
+  function applyLangState(l, persist) {
     if (l !== 'en' && l !== 'zh') return false;
-    if (window.XHI18n) window.XHI18n.setLang(l);
-    else {
+    const seq = ++langSeq;
+    if (persist) {
       try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* storage unavailable */ }
-      root.setAttribute('data-lang', l);
-      root.setAttribute('lang', l === 'zh' ? 'zh-CN' : 'en');
     }
-    paintLangButton();
-    paintThemeButton();
-    setFilter();
-    const active = currentKey ? viewByKey.get(currentKey) : null;
-    if (active) syncTitle(active);
+    if (window.XHI18n) {
+      window.XHI18n.applyLang(l);
+      syncLangChrome();
+      return true;
+    }
+    root.setAttribute('data-lang', l);
+    root.setAttribute('lang', l === 'zh' ? 'zh-CN' : 'en');
+    syncLangChrome();
+    if (l === 'zh') {
+      loadI18n().then((i18n) => {
+        if (seq !== langSeq) return;
+        i18n.applyLang('zh');
+        syncLangChrome();
+      }).catch(() => {
+        if (seq !== langSeq) return;
+        root.setAttribute('data-lang', 'en');
+        root.setAttribute('lang', 'en');
+        syncLangChrome();
+        flash('failed to load Chinese translations');
+      });
+    }
     return true;
+  }
+
+  function setLang(l) {
+    return applyLangState(l, true);
   }
 
   if (themeBtn) {
@@ -128,12 +182,7 @@
   window.addEventListener('storage', (e) => {
     if (e.key === THEME_KEY && (e.newValue === 'light' || e.newValue === 'dark')) applyTheme(e.newValue);
     if (e.key === LANG_KEY && (e.newValue === 'en' || e.newValue === 'zh')) {
-      if (window.XHI18n) window.XHI18n.applyLang(e.newValue);
-      paintLangButton();
-      paintThemeButton();
-      setFilter();
-      const active = currentKey ? viewByKey.get(currentKey) : null;
-      if (active) syncTitle(active);
+      applyLangState(e.newValue, false);
     }
   });
 
@@ -168,13 +217,29 @@
   /* ── title scramble ────────────────────────────────────────────────── */
 
   const GLYPHS = '01<>#$%&*+=/\\[]{}';
+  const activeScrambles = new Map();
+
+  function stopScrambles() {
+    activeScrambles.forEach((entry, el) => {
+      cancelAnimationFrame(entry.raf);
+      el.textContent = entry.target;
+    });
+    activeScrambles.clear();
+  }
 
   function scramble(el) {
-    const target = el.textContent;
-    if (reduce || !target) return;
+    const prev = activeScrambles.get(el);
+    const target = prev ? prev.target : el.textContent;
+    if (prev) cancelAnimationFrame(prev.raf);
+    if (reduce || !target) {
+      if (prev) { el.textContent = target; activeScrambles.delete(el); }
+      return;
+    }
     const n = target.length;
     const dur = Math.min(420, 120 + n * 9);
     const start = performance.now();
+    const entry = { raf: 0, target };
+    activeScrambles.set(el, entry);
     const tick = (now) => {
       const p = Math.min(1, (now - start) / dur);
       const settled = Math.floor(p * n);
@@ -184,10 +249,13 @@
         out += i < settled || ch === ' ' ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0];
       }
       el.textContent = out;
-      if (p < 1) requestAnimationFrame(tick);
-      else el.textContent = target;
+      if (p < 1) entry.raf = requestAnimationFrame(tick);
+      else {
+        el.textContent = target;
+        activeScrambles.delete(el);
+      }
     };
-    requestAnimationFrame(tick);
+    entry.raf = requestAnimationFrame(tick);
   }
 
   /* ── terminal output: type the command, then reveal the output ─────── */
@@ -200,6 +268,7 @@
     clearTimeout(streamTimer);
     streamTimer = 0;
     streamToken++;
+    stopScrambles();
     if (lineCaret) { lineCaret.remove(); lineCaret = null; }
   }
 
@@ -363,6 +432,14 @@
 
   const viz = new WeakMap();
 
+  function stopViz(view) {
+    if (!view) return;
+    $$('[data-viz]', view).forEach((panel) => {
+      const existing = viz.get(panel);
+      if (existing && existing.pause) existing.pause();
+    });
+  }
+
   function ensureViz(view) {
     $$('[data-viz]', view).forEach((panel) => {
       const existing = viz.get(panel);
@@ -402,6 +479,8 @@
     const view = viewByKey.get(key);
     if (!view) return false;
     const t0 = performance.now();
+    const prev = currentKey ? viewByKey.get(currentKey) : null;
+    if (prev && prev !== view) stopViz(prev);
 
     views.forEach((v) => v.classList.toggle('is-active', v === view));
     currentKey = key;
@@ -610,8 +689,9 @@
       hits.push('<span class="k k--inline">projects/' + slug + '</span>'
         + '<a href="#project-' + slug + '" data-open="project:' + slug + '">' + esc(v.dataset.title) + '</a>');
     });
-    if (viewByKey.get('about').textContent.toLowerCase().includes(q)) {
-      hits.push('<span class="k k--inline">about.md</span><a href="#about" data-open="about">About</a>');
+    const aboutView = viewByKey.get('about');
+    if (aboutView && aboutView.textContent.toLowerCase().includes(q)) {
+      hits.push('<span class="k k--inline">about.md</span><a href="#about" data-open="about">' + esc(aboutView.dataset.title || 'About') + '</a>');
     }
     if (!hits.length) return ['grep: no matches for "' + esc(term) + '"'];
     return hits;
@@ -645,7 +725,7 @@
     if (!v || !meta) return null;
     // a group author ("MiniMax Team") must not be turned into "Team, MiniMax", so
     // entries with an organisation pass their author string in directly
-    const authors = meta.authors || bibAuthors($$('.post-au, .ln--au', v).map((el) => el.textContent).join(' '));
+    const authors = meta.authors || bibAuthors($$('.post-au', v).map((el) => el.textContent).join(' '));
     // data-title is the short label for the tree and the live region; the entry needs
     // the full title, which the publications list carries (and never scrambles)
     const row = $('#pubs .pub-card[data-slug="' + slug + '"] .pub-title a');
@@ -849,7 +929,8 @@
         const bib = slug ? bibFor(slug) : null;
         if (!bib) { say([name + ': no such paper "' + esc(arg) + '" — try ' + slugs.join(', ')]); return; }
         say(['<pre class="bib">' + esc(bib) + '</pre>'
-          + '<p class="lnk"><button class="cp" type="button" data-copy="' + esc(bib) + '">copy</button></p>'], { block: true });
+          + '<p class="lnk"><button class="cp" type="button" data-copy="' + esc(bib) + '">'
+          + (isZh() ? '复制' : 'copy') + '</button></p>'], { block: true });
         return;
       }
 
@@ -1193,12 +1274,32 @@
 
   /* ── start ─────────────────────────────────────────────────────────── */
 
-  if (window.XHI18n && root.getAttribute('data-lang') === 'zh') {
-    window.XHI18n.applyLang('zh', { silent: true });
+  function startApp() {
+    setFilter('all');
+    paintLangButton();
+    paintThemeButton();
+    boot();
+    open(keyFromHash(location.hash) || 'about');
   }
-  setFilter('all');
-  paintLangButton();
-  paintThemeButton();
-  boot();
-  open(keyFromHash(location.hash) || 'about');
+
+  if (root.getAttribute('data-lang') === 'zh') {
+    if (window.XHI18n) {
+      window.XHI18n.applyLang('zh', { silent: true });
+      startApp();
+    } else {
+      paintLangButton();
+      paintThemeButton();
+      loadI18n()
+        .then((i18n) => {
+          if (root.getAttribute('data-lang') === 'zh') i18n.applyLang('zh', { silent: true });
+        })
+        .catch(() => {
+          root.setAttribute('data-lang', 'en');
+          root.setAttribute('lang', 'en');
+        })
+        .finally(startApp);
+    }
+  } else {
+    startApp();
+  }
 })();

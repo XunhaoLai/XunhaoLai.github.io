@@ -32,7 +32,6 @@
   --green-soft: rgba(126, 231, 135, .12);
   --amber-soft: rgba(227, 179, 65, .13);
   --purple-soft: rgba(210, 168, 255, .13);
-  --red-soft: rgba(255, 123, 114, .12);
   --flash: rgba(121, 192, 255, .09);
   --sel: rgba(121, 192, 255, .28);
   --lb-bg: rgba(8, 10, 14, .92);
@@ -63,7 +62,6 @@
   --green-soft: rgba(26, 127, 55, .10);
   --amber-soft: rgba(154, 103, 0, .10);
   --purple-soft: rgba(130, 80, 223, .10);
-  --red-soft: rgba(207, 34, 46, .09);
   --flash: rgba(9, 105, 218, .08);
   --sel: rgba(9, 105, 218, .18);
   --lb-bg: rgba(24, 30, 38, .82);
@@ -265,16 +263,7 @@ ul, ol { list-style: none; }
 .k--inline { width: auto; margin-right: 2px; }
 .kc { display: inline-block; width: 30ch; color: var(--green); }
 
-.v { color: var(--amber); }
-.oral { padding: 0 6px; border: 1px solid var(--amber); color: var(--amber); font-size: 12px; }
-.ln--title { color: var(--bright); font-weight: 500; }
-.ln--au { color: var(--dim); }
-.ln--au b, .au b { font-weight: 400; color: var(--green); }
 .ln--dim { color: var(--faint); }
-
-.lnk a { margin-right: 12px; }
-/* a links row whose links sit side by side with no separator text between them */
-.ln--links a + a { margin-left: 12px; }
 
 .cp {
   margin-left: 10px; padding: 0 7px; border: 1px solid var(--line); border-radius: 3px;
@@ -598,7 +587,6 @@ ul, ol { list-style: none; }
   white-space: nowrap; transition: border-color .14s ease, color .14s ease;
 }
 .sec-jump:hover { border-color: var(--blue); color: var(--blue); }
-.viz-body { padding: 10px; }
 .viz-foot {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
   padding: 7px 12px; border-top: 1px solid var(--line); background: var(--win);
@@ -920,7 +908,7 @@ dialog.lb::backdrop {
     --text: #000; --bright: #000; --dim: #333; --faint: #555;
     --green: #000; --blue: #000; --amber: #000; --red: #000; --purple: #000;
     --blue-soft: transparent; --green-soft: transparent; --amber-soft: transparent;
-    --purple-soft: transparent; --red-soft: transparent;
+    --purple-soft: transparent;
     --flash: transparent; --sel: transparent;
   }
   html { color-scheme: light; }

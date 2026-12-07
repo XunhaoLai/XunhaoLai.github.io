@@ -92,7 +92,6 @@
   };
 
   const EXACT_BTNS = {
-    'inspect in lab ↑': '在实验室中查看 ↑',
     'read deep dive + 5-pillar lab →': '阅读五组件深挖 + 交互实验室 →',
     'read note + RDMA–NVMe sim →': '阅读笔记 + RDMA–NVMe 仿真 →',
     'read note + system flow →': '阅读笔记 + 系统流程 →',
@@ -104,7 +103,6 @@
     '‹ prev': '‹ 上一篇',
     'next ›': '下一篇 ›',
     'copy': '复制',
-    'copied': '已复制',
     'code': '代码',
     'paper': '论文',
     'MSA2 paper': 'MSA2 论文',
@@ -146,13 +144,19 @@
     setAttr($('#cmd'), 'aria-label', '命令行输入', isZh);
 
     // Reusable badges, buttons, pager hints, read hints, copy buttons
+    // (skip .sec-jump & #contact .cp[data-copy] whose parent HTML is swapped by view functions)
     $$('.badge').forEach((el) => {
       const orig = snap(el).text.trim();
       if (EXACT_BADGES[orig]) setText(el, EXACT_BADGES[orig], isZh);
     });
-    $$('.sec-jump, .read-hint, .btn-pill, .pub-foot a, .proj-foot a, .cp[data-copy-code], .cp[data-copy], .pager i, [data-viz-param="base"]').forEach((el) => {
+    $$('.read-hint, .btn-pill, .pub-foot a, .proj-foot a, .cp[data-copy-code], .pager i, [data-viz-param="base"]').forEach((el) => {
       const orig = snap(el).text.trim();
       if (EXACT_BTNS[orig]) setText(el, EXACT_BTNS[orig], isZh);
+    });
+    $$('#out .cp[data-copy]').forEach((btn) => {
+      const t = btn.textContent.trim();
+      if (t === 'copy' || t === '复制') btn.textContent = isZh ? '复制' : 'copy';
+      else if (t === 'copied' || t === '已复制') btn.textContent = isZh ? '已复制' : 'copied';
     });
     $$('.lb-body .nav button').forEach((el) => {
       const orig = snap(el).text.trim();
@@ -194,17 +198,12 @@
     const bioLines = $$('.hero-bio .ln--txt', v);
     if (bioLines[4]) bioLines[4].style.display = isZh ? 'none' : '';
 
-    // Section labels (.k)
+    // Section-header-only labels (.k); rows replaced in full by lineReplace below must not be mutated beforehand
     const ks = $$(':scope > .ln--txt > .k', v);
     const kMap = {
       'latest': '最新工作',
       'education': '教育背景',
-      'Peking University': '北京大学',
-      'experience': '工作与实习',
-      'MiniMax': 'MiniMax',
-      'ByteDance': '字节跳动',
-      'Zhipu AI': '智谱 AI',
-      'links': '常用链接'
+      'experience': '工作与实习'
     };
     ks.forEach((k) => {
       const orig = snap(k).text.trim();
@@ -698,6 +697,9 @@
       setHtml($('.pane-title', arch), 'arch.viz <span class="sub">点击任意 token 固定视角</span>', isZh);
     }
 
+    const out = $('#out');
+    if (out) setAttr(out, 'data-title', '输出', isZh);
+
     const contact = $('#contact');
     if (contact) {
       setAttr(contact, 'data-title', '联系方式', isZh);
@@ -748,13 +750,12 @@
         '?': '<span class="kc">?</span>打开本帮助页'
       };
       $$('.ln--txt', help).forEach((ln) => {
-        const orig = snap(ln).text.trim();
-        for (const key in helpMap) {
-          if (orig === key || orig.startsWith(key)) {
-            setHtml(ln, helpMap[key], isZh);
-            break;
-          }
+        const s = snap(ln);
+        if (!('helpKey' in s)) {
+          const label = $('.kc, .k', ln);
+          s.helpKey = (label ? label.textContent : s.text).trim();
         }
+        if (helpMap[s.helpKey]) setHtml(ln, helpMap[s.helpKey], isZh);
       });
     }
   }

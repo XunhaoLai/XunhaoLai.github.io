@@ -266,6 +266,7 @@
 
     _bindCommon() {
       this._onTheme = () => {
+        if (this.destroyed || !this._visible || !this.root.clientWidth) return;
         this._theme = readTheme(false);
         this._rebuildStatic();
         this._invalidate();
@@ -275,7 +276,10 @@
 
       this._onVisibility = () => {
         if (document.hidden) this._stop();
-        else this._start();
+        else if (this._visible) {
+          if (this._theme.v !== readTheme(false).v) this.redraw();
+          else this._start();
+        }
       };
       document.addEventListener('visibilitychange', this._onVisibility);
 
@@ -302,7 +306,12 @@
         try {
           this._io = new global.IntersectionObserver((entries) => {
             this._visible = entries.some((e) => e.isIntersecting);
-            if (this._visible) this._start(); else this._stop();
+            if (this._visible) {
+              if (this._theme.v !== readTheme(false).v) this.redraw();
+              else this._start();
+            } else {
+              this._stop();
+            }
           });
           this._io.observe(this.root);
         } catch (e) { this._io = null; }
@@ -320,6 +329,10 @@
         global.cancelAnimationFrame(this._raf);
         this._raf = 0;
       }
+    }
+
+    pause() {
+      this._stop();
     }
 
     redraw() {
@@ -626,7 +639,7 @@
       this._t0 = now();
       const step = () => {
         this._raf = 0;
-        if (this.destroyed || document.hidden) return;
+        if (this.destroyed || document.hidden || !this._visible) return;
         const t = now() - this._t0;
         if (t >= ARCH_PASS_MS + ARCH_HOLD_MS) {
           this._commit();
@@ -1307,7 +1320,7 @@
       this._t0 = now() - this._t;
       const step = () => {
         this._raf = 0;
-        if (this.destroyed || document.hidden) return;
+        if (this.destroyed || document.hidden || !this._visible) return;
         const t = now() - this._t0;
         if (t >= LOSS_TOTAL_MS) {
           this._t0 = now();
@@ -1563,21 +1576,37 @@
     return { vs, bs };
   })();
 
-  function fpSelectedRow(scores, row, gamma) {
-    const idx = [];
-    for (let c = 0; c <= row; c++) idx.push(c);
-    idx.sort((a, b) => scores[row][b] - scores[row][a]);
-    const mask = new Uint8Array(FP_N);
-    let acc = 0;
-    let count = 0;
-    for (let i = 0; i < idx.length; i++) {
-      const c = idx[i];
-      mask[c] = 1;
-      count++;
-      acc += scores[row][c];
-      if (acc >= gamma && count >= Math.min(row + 1, 2)) break;
+  const fpRowCache = new Map();
+
+  function fpSelectedRows(mode, gamma) {
+    const key = mode + ':' + gamma;
+    const hit = fpRowCache.get(key);
+    if (hit) return hit;
+    const scores = mode === 'vs' ? FP_SCORES.vs : FP_SCORES.bs;
+    const rows = new Array(FP_N);
+    let sel = 0;
+    let tot = 0;
+    for (let r = 0; r < FP_N; r++) {
+      const idx = [];
+      for (let c = 0; c <= r; c++) idx.push(c);
+      idx.sort((a, b) => scores[r][b] - scores[r][a]);
+      const mask = new Uint8Array(FP_N);
+      let acc = 0;
+      let count = 0;
+      for (let i = 0; i < idx.length; i++) {
+        const c = idx[i];
+        mask[c] = 1;
+        count++;
+        acc += scores[r][c];
+        if (acc >= gamma && count >= Math.min(r + 1, 2)) break;
+      }
+      rows[r] = { mask, count };
+      sel += count;
+      tot += r + 1;
     }
-    return { mask, count };
+    const entry = { rows, sel, tot };
+    fpRowCache.set(key, entry);
+    return entry;
   }
 
   class PaperDiag extends VizBase {
@@ -1593,6 +1622,7 @@
       this.hoverRow = -1;
       this._t0 = 0;
       this._t = 0;
+      this._fpKey = '';
       this._foot = this.panel ? this.panel.querySelector('.viz-foot') : null;
       this._pauseBtn = this.panel ? this.panel.querySelector('[data-viz-pause]') : null;
 
@@ -1606,7 +1636,6 @@
 
     _defaultMode() {
       if (this.kind === 'msa2-explorer') return 'main';
-      if (this.kind === 'msa2-lookahead') return 'lookahead';
       if (this.kind === 'mflashkv-io') return 'mflashkv';
       if (this.kind === 'flexprefill-sim') return 'vs';
       if (this.kind === 'rla-sim') return 'rla';
@@ -1619,8 +1648,6 @@
       switch (this.kind) {
         case 'msa2-explorer':
           return 'Interactive MSA2 five-component architecture lab covering Shared-KV MQA Main Branch, Exp-Free Multi-Head Indexer, 4x Softmax Pool Compression, 2-Layer Lookahead, and MagiSparse Context Parallelism.';
-        case 'msa2-lookahead':
-          return 'Interactive MSA2 decoding timeline comparing 2-layer indexer lookahead against naive critical-path KV offloading across Main Stream, Aux Stream and Copy Engine.';
         case 'mflashkv-io':
           return 'Interactive MFlashKV asynchronous GPU-driven RDMA-NVMe timeline comparing 2-stage split issue/finish SSD access against speculative prefetching with critical-path fix-up reads.';
         case 'flexprefill-sim':
@@ -1634,6 +1661,16 @@
         default:
           return 'Interactive technical diagram.';
       }
+    }
+
+    _invalidate() {
+      this._fpKey = '';
+    }
+
+    _needsAnim() {
+      if (this.kind === 'ring-swa' && this.param >= 0) return false;
+      if (this.kind === 'flexprefill-sim' && this.hoverRow >= 0) return false;
+      return true;
     }
 
     _buildDom() {
@@ -1659,6 +1696,7 @@
           this.panel.querySelectorAll('button[data-viz-mode]').forEach((b) => {
             b.setAttribute('aria-pressed', String(b === modeBtn));
           });
+          this._invalidate();
           this._syncFoot();
           this._draw();
           return;
@@ -1670,7 +1708,10 @@
           this.panel.querySelectorAll('button[data-viz-param]').forEach((b) => {
             b.setAttribute('aria-pressed', String(b === paramBtn));
           });
+          this._invalidate();
           this._syncFoot();
+          if (this._needsAnim()) this._start();
+          else this._stop();
           this._draw();
           return;
         }
@@ -1705,6 +1746,9 @@
           if (r === this.hoverRow) return;
           this.hoverRow = r;
           this.canvas.style.cursor = r >= 0 ? 'pointer' : 'default';
+          this._invalidate();
+          if (r >= 0) this._stop();
+          else this._start();
           this._syncFoot();
           this._draw();
         };
@@ -1712,8 +1756,10 @@
           if (this.hoverRow < 0) return;
           this.hoverRow = -1;
           this.canvas.style.cursor = 'default';
+          this._invalidate();
           this._syncFoot();
           this._draw();
+          this._start();
         };
         this.canvas.addEventListener('pointermove', this._onMove);
         this.canvas.addEventListener('pointerleave', this._onLeave);
@@ -1721,7 +1767,6 @@
       this._onLang = () => {
         this._syncFoot();
         this._syncPauseBtn();
-        this._draw();
       };
       document.addEventListener('xh:lang', this._onLang);
       this._bindCommon();
@@ -1742,7 +1787,6 @@
       const compact = W < 540;
       let H = 268;
       if (this.kind === 'msa2-explorer') H = compact ? 378 : 268;
-      else if (this.kind === 'msa2-lookahead') H = compact ? 236 : 254;
       else if (this.kind === 'mflashkv-io') H = compact ? 256 : 262;
       else if (this.kind === 'flexprefill-sim') H = compact ? 290 : 272;
       else if (this.kind === 'rla-sim') H = compact ? 276 : 264;
@@ -1764,7 +1808,7 @@
     }
 
     _start() {
-      if (this.destroyed || this.paused || this._visible === false || !this._layout) return;
+      if (this.destroyed || this.paused || this._visible === false || !this._layout || !this._needsAnim()) return;
       if (this.reducedMotion()) {
         this._t = 2400;
         this._draw();
@@ -1774,9 +1818,18 @@
       this._t0 = now() - this._t;
       const step = () => {
         this._raf = 0;
-        if (this.destroyed || this.paused || document.hidden) return;
+        if (this.destroyed || this.paused || document.hidden || !this._visible || !this._needsAnim()) return;
         this._t = (now() - this._t0) % 60000;
-        this._draw();
+        if (this.kind === 'flexprefill-sim') {
+          const row = Math.floor(((this._t % 6400) / 6400) * FP_N);
+          const fk = this.mode + ':' + this.param + ':' + row;
+          if (fk !== this._fpKey) {
+            this._fpKey = fk;
+            this._draw();
+          }
+        } else {
+          this._draw();
+        }
         this._raf = global.requestAnimationFrame(step);
       };
       this._raf = global.requestAnimationFrame(step);
@@ -1868,16 +1921,6 @@
                 + '<span>skew: <b>early-chunk NICs send 266.9K tok/layer</b></span>'
                 + '<span>limit: <b>cannot overlap beyond 512K</b></span>');
         }
-      } else if (this.kind === 'msa2-lookahead') {
-        if (this.mode === 'lookahead') {
-          this._foot.innerHTML = zh
-            ? '<span>暴露停顿：<b class="tag-ok">0 ms 暴露延迟</b></span><span>掩盖窗口：<b>2 MoE + 1 Attn</b></span><span>卸载单元：<b>16 tok × 256 FP8 = 4 KB SSD 页</b></span>'
-            : '<span>stall: <b class="tag-ok">0 exposed latency</b></span><span>window: <b>2 MoE + 1 Attn</b></span><span>offload unit: <b>16 tok × 256 FP8 = 4 KB SSD page</b></span>';
-        } else {
-          this._foot.innerHTML = zh
-            ? '<span>暴露停顿：<b class="tag-err">索引与 KV 拉取卡在关键路径</b></span><span>重叠：<b>无</b></span><span>后果：<b>Attn n 阻塞等待 H2D 完成</b></span>'
-            : '<span>stall: <b class="tag-err">Idx n + KV fetch on critical path</b></span><span>overlap: <b>none</b></span><span>effect: <b>Attn n blocks until H2D completes</b></span>';
-        }
       } else if (this.kind === 'mflashkv-io') {
         if (this.mode === 'mflashkv') {
           this._foot.innerHTML = zh
@@ -1897,13 +1940,8 @@
               + '<span>gap: <b>1.5–1.8× lower throughput · +48–52% TPOT</b></span>';
         }
       } else if (this.kind === 'flexprefill-sim') {
-        const scores = this.mode === 'vs' ? FP_SCORES.vs : FP_SCORES.bs;
         const gamma = Number(this.param) || 0.90;
-        let sel = 0, tot = 0;
-        for (let r = 0; r < FP_N; r++) {
-          tot += r + 1;
-          sel += fpSelectedRow(scores, r, gamma).count;
-        }
+        const { sel, tot } = fpSelectedRows(this.mode, gamma);
         const sp = ((1 - sel / tot) * 100).toFixed(0);
         const jsd = this.mode === 'vs' ? '0.04 < τ (0.10)' : '0.18 ≥ τ (0.10)';
         const pat = this.mode === 'vs' ? 'Vertical-Slash' : 'Block-Sparse';
@@ -1991,7 +2029,6 @@
       ctx.setTransform(this.canvas.width / L.W, 0, 0, this.canvas.height / L.H, 0, 0);
 
       if (this.kind === 'msa2-explorer') this._drawMsa2Explorer(ctx, L, C);
-      else if (this.kind === 'msa2-lookahead') this._drawMsa2Lookahead(ctx, L, C, this.mode === 'lookahead');
       else if (this.kind === 'mflashkv-io') this._drawMflashkv(ctx, L, C);
       else if (this.kind === 'flexprefill-sim') this._drawFlexPrefill(ctx, L, C);
       else if (this.kind === 'rla-sim') this._drawRla(ctx, L, C);
@@ -2693,6 +2730,7 @@
 
       const scores = this.mode === 'vs' ? FP_SCORES.vs : FP_SCORES.bs;
       const gamma = Number(this.param) || 0.90;
+      const { rows } = fpSelectedRows(this.mode, gamma);
       const cell = matSize / FP_N;
       const activeRow = this.hoverRow >= 0
         ? this.hoverRow
@@ -2705,7 +2743,7 @@
 
       let rowSelCount = 0;
       for (let r = 0; r < FP_N; r++) {
-        const { mask, count } = fpSelectedRow(scores, r, gamma);
+        const { mask, count } = rows[r];
         if (r === activeRow) rowSelCount = count;
         for (let c = 0; c < FP_N; c++) {
           const x = mx + c * cell;

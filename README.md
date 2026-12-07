@@ -18,7 +18,8 @@ Then open `http://localhost:8000/`.
 - `404.html` — terminal-style 404 page
 - `about.html`, `about/`, `publications/` — lightweight redirects from legacy URLs
 - `assets/css/terminal.css` — theme tokens, shell layout, responsive drawer, print styles
-- `assets/js/terminal.js` — view router, command prompt, keyboard shortcuts, lightbox
-- `assets/js/viz.js` — `arch.viz` (causal sparse attention + MoE decode) and `loss.viz` (training loss curve)
+- `assets/js/terminal.js` — view router, command prompt, keyboard shortcuts, lightbox, on-demand i18n loader
+- `assets/js/i18n.js` — bilingual EN/中文 translation layer (loaded on demand when Chinese is selected)
+- `assets/js/viz.js` — `arch.viz` (causal sparse attention + MoE decode), `loss.viz` (training loss curve), and interactive paper/project diagrams (`PaperViz`)
 - `assets/fonts/` — self-hosted JetBrains Mono subset
 - `images/` — paper figures, thumbnails, OG card and favicons

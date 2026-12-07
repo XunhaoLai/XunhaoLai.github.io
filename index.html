@@ -55,6 +55,14 @@
     if (l === 'zh' || l === 'en') {
       d.setAttribute('data-lang', l);
       d.setAttribute('lang', l === 'zh' ? 'zh-CN' : 'en');
+      if (l === 'zh') {
+        var s = document.createElement('script');
+        s.src = '/assets/js/i18n.js';
+        s.async = true;
+        s.onerror = function () { s.dataset.err = '1'; };
+        window.__xhI18nScript = s;
+        document.head.appendChild(s);
+      }
     }
   } catch (e) { /* storage unavailable */ }
 })();
@@ -877,7 +885,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 3: MSA ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 4: MSA ═══════════════════════ -->
         <section class="view" id="paper-msa" data-view="paper" data-slug="msa" data-path="~/publications" data-prompt="cat publications/msa.md" data-title="MiniMax Sparse Attention">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa.md</span></div>
           <article class="post">
@@ -955,7 +963,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 4: RLA ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 5: RLA ═══════════════════════ -->
         <section class="view" id="paper-rla" data-view="paper" data-slug="rla" data-path="~/publications" data-prompt="cat publications/rla.md" data-title="Enhancing Linear Attention with Residual Learning">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/rla.md</span></div>
           <article class="post">
@@ -1035,7 +1043,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 5: FLEXPREFILL ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 6: FLEXPREFILL ═══════════════════════ -->
         <section class="view" id="paper-flexprefill" data-view="paper" data-slug="flexprefill" data-path="~/publications" data-prompt="cat publications/flexprefill.md" data-title="FlexPrefill">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/flexprefill.md</span></div>
           <article class="post">
@@ -1122,7 +1130,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 6: M2 ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 7: M2 ═══════════════════════ -->
         <section class="view" id="paper-m2" data-view="paper" data-slug="m2" data-path="~/publications" data-prompt="cat publications/m2.md" data-title="The MiniMax-M2 Series">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/m2.md</span></div>
           <article class="post">
@@ -1187,7 +1195,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 7: PMA ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 8: PMA ═══════════════════════ -->
         <section class="view" id="paper-pma" data-view="paper" data-slug="pma" data-path="~/publications" data-prompt="cat publications/pma.md" data-title="Model Merging in Pre-training of Large Language Models">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/pma.md</span></div>
           <article class="post">
@@ -1245,7 +1253,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 8: FIRA ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 9: FIRA ═══════════════════════ -->
         <section class="view" id="paper-fira" data-view="paper" data-slug="fira" data-path="~/publications" data-prompt="cat publications/fira.md" data-title="Fira">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/fira.md</span></div>
           <article class="post">
@@ -1304,7 +1312,7 @@
           </article>
         </section>
 
-        <!-- ═══════════════════════ PAPER 9: SEED1.5 ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 10: SEED1.5 ═══════════════════════ -->
         <section class="view" id="paper-seed15" data-view="paper" data-slug="seed15" data-path="~/publications" data-prompt="cat publications/seed15.md" data-title="Seed1.5-Thinking">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/seed15.md</span></div>
           <article class="post">
@@ -1697,7 +1705,7 @@ sparse_out = <span class="cf">topk_sparse_attention</span>(query, key, value, to
           </article>
         </section>
 
-        <!-- ═══════════════════════ PROJECT 3: FLEXPREFILL CODE ═══════════════════════ -->
+        <!-- ═══════════════════════ PROJECT 4: FLEXPREFILL CODE ═══════════════════════ -->
         <section class="view" id="project-flexprefill-code" data-view="project" data-slug="flexprefill-code" data-path="~/projects" data-prompt="cat projects/flexprefill-code.md" data-title="FlexPrefill">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/flexprefill-code.md</span></div>
           <article class="post post--proj">
@@ -1762,7 +1770,7 @@ output_ids = model.<span class="cf">generate</span>(input_ids, max_new_tokens=<s
           </article>
         </section>
 
-        <!-- ═══════════════════════ PROJECT 4: RING SWA ═══════════════════════ -->
+        <!-- ═══════════════════════ PROJECT 5: RING SWA ═══════════════════════ -->
         <section class="view" id="project-ring-sliding-window-attention" data-view="project" data-slug="ring-sliding-window-attention" data-path="~/projects" data-prompt="cat projects/ring-sliding-window-attention.md" data-title="ring-sliding-window-attention">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/ring-sliding-window-attention.md</span></div>
           <article class="post post--proj">
@@ -1967,7 +1975,6 @@ output = <span class="cf">ring_sliding_window_attn</span>(
   </div>
 </dialog>
 
-<script src="/assets/js/i18n.js" defer></script>
 <script src="/assets/js/viz.js" defer></script>
 <script src="/assets/js/terminal.js" defer></script>
 </body>
