@@ -69,6 +69,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 400 14px/1.65 var(--mono);
+  font-size-adjust: from-font;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -186,7 +187,6 @@ ul, ol { list-style: none; }
 .tree a[data-open^="projects"] .dot { background: var(--green); }
 .tree a[data-open^="contact"] .dot { background: var(--purple); }
 .tree a[data-open="pubs"] .dot { background: var(--amber); opacity: .55; }
-.tree a[data-open="model"] .dot { background: var(--red); }
 
 .tree .grp > a { padding-left: 12px; color: var(--dim); }
 .tree .grp > a .dot { background: none; width: auto; height: auto; border-radius: 0; color: var(--faint); }
@@ -248,7 +248,6 @@ ul, ol { list-style: none; }
 @keyframes ln-in { from { background: var(--flash); } to { background: transparent; } }
 
 .k { display: inline-block; width: 10ch; color: var(--faint); }
-.k--ind { margin-left: 2ch; }
 .k--inline { width: auto; margin-right: 2px; }
 .kc { display: inline-block; width: 30ch; color: var(--green); }
 
@@ -294,7 +293,7 @@ ul, ol { list-style: none; }
 /* the second and later lines of a row: the detail under the headline value */
 .ln--sub { color: var(--dim); }
 
-.viz-panel { border: 1px solid var(--line); background: var(--win); }
+.viz-panel { border: 1px solid var(--line); background: var(--win); contain: layout style paint; }
 .viz-panel .pane-title { border-bottom: 1px solid var(--line); }
 .viz-body { padding: 10px; }
 .viz-panel--full { max-width: 1000px; }
@@ -308,6 +307,16 @@ ul, ol { list-style: none; }
   .viz-panel--full .viz-body { max-height: calc(100dvh - 280px); }
 }
 
+/* canvas visualisers (arch.viz / loss.viz) */
+.av, .lv {
+  position: relative; display: block; width: 100%; min-width: 0; margin: 0;
+  color: var(--text);
+}
+.av-canvas, .lv-canvas {
+  display: block; width: 100%; max-width: 100%; height: auto; margin: 0;
+  background: var(--bg); touch-action: manipulation;
+}
+
 /* publications list ------------------------------------------------------- */
 
 #pubs .ln--paper + .ln--paper { border-top: 1px dashed var(--line); }
@@ -318,7 +327,6 @@ ul, ol { list-style: none; }
   padding: 10px 10px 12px 4ch; margin-right: -10px; cursor: pointer;
 }
 .ln--paper:hover { background: var(--flash); }
-.ln--paper.is-focus { background: var(--flash); box-shadow: inset 2px 0 0 var(--blue); }
 .ln--paper[hidden] { display: none; }
 
 .thumb {
@@ -406,30 +414,50 @@ ul, ol { list-style: none; }
 .matrix { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .matrix canvas { display: block; width: 100%; height: 100%; }
 
-/* lightbox ─────────────────────────────────────────────────────────────── */
+/* lightbox (native modal <dialog>) ─────────────────────────────────────── */
 
-.lb {
-  position: fixed; inset: 0; z-index: 100;
-  display: grid; place-items: center; padding: 24px;
-  background: var(--lb-bg);
+dialog.lb {
+  width: min(1120px, calc(100vw - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
 }
-.lb[hidden] { display: none; }
+dialog.lb[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.lb:modal {
+  overscroll-behavior: contain;
+}
+dialog.lb::backdrop {
+  background: var(--lb-bg);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.lb-bar {
+  display: flex; justify-content: flex-end; flex: none; margin-bottom: 8px;
+}
 .lb-box {
-  width: min(1120px, 100%); max-height: 100%; overflow: auto;
+  flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain;
   border: 1px solid var(--line); background: var(--win);
 }
 .lb-box figure { padding: 12px; background: #fff; }
 .lb-box img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
 .lb-box figcaption { padding: 8px 4px 0; font-size: 12.5px; color: #5a6372; }
 .lb-body { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
-.lb-body h3 { font: 500 14px/1.45 var(--mono); color: var(--bright); }
+.lb-body h1 { font: 500 14px/1.45 var(--mono); color: var(--bright); }
 .lb-body .nav { display: flex; gap: 6px; margin-left: auto; }
 .lb-body .nav button, .lb-close {
   padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px;
   background: var(--raise); color: var(--dim); font-size: 12px; white-space: nowrap;
 }
 .lb-body .nav button:hover, .lb-close:hover { border-color: var(--blue); color: var(--text); }
-.lb-close { position: absolute; top: 14px; right: 16px; background: var(--win); }
+.lb-close { background: var(--win); }
 
 /* boot log ─────────────────────────────────────────────────────────────── */
 
@@ -497,6 +525,8 @@ ul, ol { list-style: none; }
 
   /* a long subtitle flows inline with its label instead of taking its own row */
   .pane-title { display: block; }
+
+  dialog.lb { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
 }
 
 @media (max-height: 560px) and (min-width: 861px) {
@@ -526,7 +556,7 @@ ul, ol { list-style: none; }
   html { color-scheme: light; }
   body { background: #fff; color: #000; font-size: 11pt; }
   .statusbar, .pane--tree, .cmdbar, .viz-panel, .pager, .filters, .cp,
-  .boot, .drawer-backdrop, .skip, .view-foot .sp { display: none !important; }
+  .boot, .drawer-backdrop, .skip, .view-foot .sp, dialog.lb { display: none !important; }
   .app, .workbench, .pane, .view-scroll {
     display: block; height: auto; min-height: 0; overflow: visible;
   }

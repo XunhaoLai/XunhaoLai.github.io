@@ -1,25 +1,9 @@
-# Ignore the contents of the _site directory and other cache directories
-_site/
-.sass-cache/
-
-# Ignore the directory for local files during development
-local/
-
-# Ignore the Gemfile that is generated
-Gemfile.lock
-
-# Ingore files created by npm
-node_modules
-package-lock.json
-
-# Ignore local Ruby/Jekyll dependencies
-.bundle/
-.gem/
-.gem-home/
-vendor/
-
-# Ignore macOS and other OS-generated metadata files
+# OS metadata
 .DS_Store
 ._*
 Thumbs.db
 Desktop.ini
+
+# Local scratch files
+local/
+tmp/

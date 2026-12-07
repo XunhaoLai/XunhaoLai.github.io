@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xunhaolai.github.io/sitemap.xml

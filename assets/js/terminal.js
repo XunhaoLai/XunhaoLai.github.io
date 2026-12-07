@@ -20,8 +20,10 @@
   const cmdCwd = $('#cmd-cwd');
   const metric = $('#sb-metric');
   const spark = $('#spark');
+  const sparkCtx = spark ? spark.getContext('2d') : null;
   const live = $('#live');
   const themeBtn = $('#theme-toggle');
+  const themeMeta = $('meta[name="theme-color"]');
   const drawerBtn = $('#drawer-open');
   const backdrop = $('#drawer-backdrop');
   const treePane = $('#tree-pane');
@@ -50,6 +52,7 @@
 
   const THEME_KEY = 'xh-theme';
   const themeName = () => (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  let sparkColor = token('--blue', '#79c0ff');
 
   function paintThemeButton() {
     if (!themeBtn) return;
@@ -60,6 +63,8 @@
 
   function applyTheme(t) {
     root.setAttribute('data-theme', t);
+    if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#f4f6f9' : '#0f1116');
+    sparkColor = token('--blue', '#79c0ff');
     paintThemeButton();
     drawSpark();
     document.dispatchEvent(new CustomEvent('xh:theme', { detail: { theme: t } }));
@@ -76,28 +81,25 @@
     themeBtn.addEventListener('click', () => setTheme(themeName() === 'light' ? 'dark' : 'light'));
   }
 
-  // the page opens dark; the toggle stores a choice, and that choice then wins
-
   /* ── render timing + sparkline ─────────────────────────────────────── */
 
   const samples = [];
 
   function drawSpark() {
-    if (!spark) return;
+    if (!spark || !sparkCtx) return;
     const w = spark.width, h = spark.height;
-    const ctx = spark.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
+    sparkCtx.clearRect(0, 0, w, h);
     if (samples.length < 2) return;
     const max = Math.max(0.5, ...samples);
-    ctx.beginPath();
+    sparkCtx.beginPath();
     samples.forEach((v, i) => {
       const x = (i / (samples.length - 1)) * (w - 2) + 1;
       const y = h - 1 - (v / max) * (h - 3);
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      if (i) sparkCtx.lineTo(x, y); else sparkCtx.moveTo(x, y);
     });
-    ctx.strokeStyle = token('--blue', '#79c0ff');
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    sparkCtx.strokeStyle = sparkColor;
+    sparkCtx.lineWidth = 1.5;
+    sparkCtx.stroke();
   }
 
   function pushRender(ms) {
@@ -211,7 +213,8 @@
       }
       const line = out[i];
       line.classList.add('is-on', 'is-new');
-      $$('[data-scramble]', line).forEach(scramble);
+      const sc = $('[data-scramble]', line);
+      if (sc) scramble(sc);
       attachCaret(line);
       streamTimer = setTimeout(tick, Math.round(base[i] * scale));
       i++;
@@ -239,27 +242,14 @@
     }, { once: true });
   }
 
-  // keep the active entry visible when the explorer scrolls sideways
-  function revealChip(el) {
-    const row = el.closest('.tree');
-    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
-    const r = el.getBoundingClientRect(), t = row.getBoundingClientRect();
-    if (r.left < t.left + 8) row.scrollLeft -= t.left + 8 - r.left;
-    else if (r.right > t.right - 8) row.scrollLeft += r.right - (t.right - 8);
-  }
-
-  function syncChrome(key, focus) {
+  function syncChrome(key) {
     let hit = null;
     treeItems.forEach((a) => {
-      const match = a.dataset.open === key && (a.dataset.focus || '') === (focus || '');
+      const match = a.dataset.open === key;
       a.setAttribute('aria-current', String(match));
       if (match) hit = a;
     });
-    if (!hit) hit = treeItems.find((a) => a.dataset.open === key) || null;
-    if (hit) {
-      cursor = treeItems.indexOf(hit);
-      revealChip(hit);
-    }
+    if (hit) cursor = treeItems.indexOf(hit);
   }
 
   /* ── year filter (publications list) ───────────────────────────────── */
@@ -294,6 +284,27 @@
     return base;
   }
 
+  /* ── the two figures: mount lazily per view and only redraw visible ones ── */
+
+  const viz = {};
+
+  function ensureViz(view) {
+    $$('[data-viz]', view).forEach((panel) => {
+      const existing = viz[panel.id];
+      if (existing) {
+        if (existing.redraw) existing.redraw();
+        return;
+      }
+      const host = $('.viz-body', panel) || panel;
+      const kind = panel.dataset.viz;
+      const api = kind === 'loss' ? window.LossViz : window.ArchViz;
+      if (!api) return;
+      try {
+        viz[panel.id] = api.mount(host, { full: kind === 'full' });
+      } catch (e) { /* the diagrams are progressive enhancement */ }
+    });
+  }
+
   /* ── opening a view ────────────────────────────────────────────────── */
 
   function open(key, opts = {}) {
@@ -303,7 +314,7 @@
 
     views.forEach((v) => v.classList.toggle('is-active', v === view));
     currentKey = key;
-    syncChrome(key, opts.focus);
+    syncChrome(key);
 
     if (key !== 'out') cwd = view.dataset.path || '~';
     if (sbCwd) sbCwd.textContent = cwd;
@@ -313,24 +324,13 @@
 
     reveal(view, opts.cmd || commandFor(key, view), t0);
 
-    if (opts.focus) {
-      const row = $(`[data-focus-row="${opts.focus}"]`, view);
-      if (row) {
-        $$('.is-focus', view).forEach((r) => r.classList.remove('is-focus'));
-        row.classList.add('is-focus');
-        row.scrollIntoView({ block: 'nearest' });
-      }
-    } else {
-      viewScroll.scrollTop = 0;
-      // narrow screens scroll the window itself, so start the new view from its top
-      window.scrollTo(0, 0);
-    }
+    viewScroll.scrollTop = 0;
+    window.scrollTo(0, 0);
 
     if (live) live.textContent = 'Showing ' + (view.dataset.title || key);
-    // scratch output is not a place worth linking to
     if (key !== 'out') syncHash(view.id);
     if (drawerOpen) setDrawer(false);
-    Object.keys(viz).forEach((id) => { if (viz[id] && viz[id].redraw) viz[id].redraw(); });
+    ensureViz(view);
     return true;
   }
 
@@ -369,36 +369,33 @@
     return open('out', { cmd: cmdText });
   }
 
-  /* ── lightbox ──────────────────────────────────────────────────────── */
+  /* ── lightbox (native modal <dialog>) ──────────────────────────────── */
 
   const lb = $('#lb');
+  const lbImg = $('#lb-img');
+  const lbCap = $('#lb-cap');
+  const lbTitle = $('#lb-title');
   let lbSlug = null;
-  let lbOpener = null;
 
   function fillLightbox(slug) {
     const v = viewByKey.get('paper:' + slug);
     if (!v) return;
     const img = $('.fig img', v);
-    $('#lb-img').src = img.currentSrc || img.src;
-    $('#lb-img').alt = img.alt;
-    $('#lb-cap').textContent = img.alt;
-    $('#lb-title').textContent = v.dataset.title || '';
+    lbImg.src = img.currentSrc || img.src;
+    lbImg.alt = img.alt;
+    lbCap.textContent = img.alt;
+    lbTitle.textContent = v.dataset.title || '';
     lbSlug = slug;
   }
 
-  function openLightbox(slug, opener) {
+  function openLightbox(slug) {
+    if (!lb) return;
     fillLightbox(slug);
-    lbOpener = opener || null;
-    lb.hidden = false;
-    document.body.style.overflow = 'hidden';
-    $('#lb-close').focus();
+    if (!lb.open) lb.showModal();
   }
 
   function closeLightbox() {
-    lb.hidden = true;
-    document.body.style.overflow = '';
-    if (lbOpener) lbOpener.focus();
-    lbOpener = null;
+    if (lb && lb.open) lb.close();
   }
 
   function stepLightbox(dir) {
@@ -479,15 +476,15 @@
 
   function catTarget(t) {
     if (!t) return null;
-    if (t.startsWith('about')) return { key: 'about' };
-    if (t.startsWith('contact')) return { key: 'contact' };
-    if (t === 'arch' || t === 'arch.viz' || t === 'model' || t === 'viz' || t.startsWith('arch/')) return { key: 'arch' };
+    if (t.startsWith('about')) return 'about';
+    if (t.startsWith('contact')) return 'contact';
+    if (t === 'arch' || t === 'arch.viz' || t === 'model' || t === 'viz' || t.startsWith('arch/')) return 'arch';
     if (t.startsWith('proj')) {
       const proj = resolveProject(t.replace(/^projects\/?/, '').replace(/\/$/, ''));
-      return proj ? { key: 'project:' + proj } : { key: 'projects' };
+      return proj ? 'project:' + proj : 'projects';
     }
     const slug = resolveSlug(t);
-    return slug ? { key: 'paper:' + slug } : null;
+    return slug ? 'paper:' + slug : null;
   }
 
   /* ── grep over the page content ────────────────────────────────────── */
@@ -607,28 +604,25 @@
     const ctx = cv.getContext('2d');
     const glyphs = '01<>#$%&*+=/\\[]{}';
     const size = 14;
-    let cols = 0, drops = [];
-    const fit = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = host.clientWidth, h = host.clientHeight;
-      cv.width = Math.max(1, Math.round(w * dpr));
-      cv.height = Math.max(1, Math.round(h * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.max(1, Math.floor(w / size));
-      drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -20));
-    };
-    fit();
     const green = token('--green', '#7ee787');
     const bg = token('--pane', '#12151c');
+    const font = size + 'px ' + token('--mono', 'monospace');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = host.clientWidth, h = host.clientHeight;
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = font;
+    const cols = Math.max(1, Math.floor(w / size));
+    const drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -20));
+
     const t0 = performance.now();
     const tick = (now) => {
-      const w = host.clientWidth, h = host.clientHeight;
       ctx.fillStyle = bg;
       ctx.globalAlpha = 0.16;
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
       ctx.fillStyle = green;
-      ctx.font = size + 'px ' + token('--mono', 'monospace');
       for (let c = 0; c < cols; c++) {
         const ch = glyphs[(Math.random() * glyphs.length) | 0];
         ctx.fillText(ch, c * size, drops[c] * size);
@@ -653,7 +647,6 @@
     const arg = parts.slice(1).join(' ');
     const lower = arg.toLowerCase();
     let key = null;
-    let focus;
     const say = (lines, opts) => printOut(text, lines, opts);
 
     switch (name) {
@@ -696,13 +689,11 @@
           key = 'pubs';
           break;
         }
-        const target = catTarget(lower);
-        if (!target) {
+        key = catTarget(lower);
+        if (!key) {
           say([name + ': no such file "' + esc(arg) + '" — try ' + slugs.join(', ')]);
           return;
         }
-        key = target.key;
-        focus = target.focus;
         break;
       }
 
@@ -755,7 +746,7 @@
       case 'date': say([esc(new Date().toString())]); return;
 
       case 'uname':
-        say(['xunhaolai.github.io 1.0.0 #1 static aarch64 — built with Jekyll, no tracking']);
+        say(['xunhaolai.github.io 1.0.0 #1 static aarch64 — plain static HTML, no tracking']);
         return;
 
       case 'man': {
@@ -819,7 +810,7 @@
       }
     }
 
-    if (key && open(key, { focus })) return;
+    if (key && open(key)) return;
     say(['zsh: command not found: ' + esc(parts[0])]);
   }
 
@@ -855,25 +846,7 @@
   if (backdrop) backdrop.addEventListener('click', () => setDrawer(false));
 
   const narrow = window.matchMedia('(max-width: 860px)');
-  const onNarrow = (e) => { if (!e.matches && drawerOpen) setDrawer(false); };
-  if (narrow.addEventListener) narrow.addEventListener('change', onNarrow);
-  else if (narrow.addListener) narrow.addListener(onNarrow);
-
-  /* ── the two figures: the transformer diagram and the loss curve ───── */
-
-  const viz = {};
-
-  function mountViz() {
-    $$('[data-viz]').forEach((panel) => {
-      const host = $('.viz-body', panel) || panel;
-      const kind = panel.dataset.viz;
-      const api = kind === 'loss' ? window.LossViz : window.ArchViz;
-      if (!api) return;
-      try {
-        viz[panel.id] = api.mount(host, { full: kind === 'full' });
-      } catch (e) { /* the diagrams are progressive enhancement */ }
-    });
-  }
+  narrow.addEventListener('change', (e) => { if (!e.matches && drawerOpen) setDrawer(false); });
 
   /* ── boot log ──────────────────────────────────────────────────────── */
 
@@ -912,16 +885,24 @@
     window.addEventListener('pointerdown', done, { once: true });
   }
 
-  /* ── clock ─────────────────────────────────────────────────────────── */
+  /* ── clock (aligned to minute boundary, paused while hidden) ───────── */
 
   const clock = $('#sb-clock');
   if (clock) {
+    let clockTimer = 0;
     const tick = () => {
+      clearTimeout(clockTimer);
       const d = new Date();
       clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      if (!document.hidden) {
+        clockTimer = setTimeout(tick, (60 - d.getSeconds()) * 1000 - d.getMilliseconds() + 50);
+      }
     };
     tick();
-    setInterval(tick, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { clearTimeout(clockTimer); clockTimer = 0; }
+      else tick();
+    });
   }
 
   /* ── events ────────────────────────────────────────────────────────── */
@@ -954,9 +935,9 @@
     const cmdBtn = e.target.closest('button[data-cmd]');
     if (cmdBtn) { run(cmdBtn.dataset.cmd); return; }
     const lbTrigger = e.target.closest('[data-lb]');
-    if (lbTrigger) { e.preventDefault(); openLightbox(lbTrigger.dataset.lb, lbTrigger); return; }
+    if (lbTrigger) { e.preventDefault(); openLightbox(lbTrigger.dataset.lb); return; }
     const opener = e.target.closest('[data-open]');
-    if (opener) { e.preventDefault(); open(opener.dataset.open, { focus: opener.dataset.focus }); }
+    if (opener) { e.preventDefault(); open(opener.dataset.open); }
   });
 
   const filtersEl = $('#filters');
@@ -972,9 +953,20 @@
   $$('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
   $$('[data-proj-step]').forEach((b) => b.addEventListener('click', () => stepProject(Number(b.dataset.projStep))));
   $$('[data-lb-step]').forEach((b) => b.addEventListener('click', () => stepLightbox(Number(b.dataset.lbStep))));
+
   if (lb) {
     $('#lb-close').addEventListener('click', closeLightbox);
-    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+    lb.addEventListener('click', (e) => { if (e.target.classList.contains('lb-bar')) closeLightbox(); });
+    // Fallback light-dismiss for browsers without <dialog closedby="any"> (e.g. Safari)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const outside = (e) => {
+        const r = lb.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      lb.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+      lb.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) closeLightbox(); });
+    }
   }
 
   cmdInput.addEventListener('keydown', (e) => {
@@ -997,10 +989,9 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.target === cmdInput || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!lb.hidden) {
-      if (e.key === 'Escape') closeLightbox();
-      else if (e.key === 'ArrowRight') stepLightbox(1);
-      else if (e.key === 'ArrowLeft') stepLightbox(-1);
+    if (lb && lb.open) {
+      if (e.key === 'ArrowRight') { stepLightbox(1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { stepLightbox(-1); e.preventDefault(); }
       return;
     }
     const k = e.key;
@@ -1014,13 +1005,11 @@
 
     if (k === 'j' || k === 'ArrowDown') {
       cursor = (cursor + 1) % treeItems.length;
-      const a = treeItems[cursor];
-      open(a.dataset.open, { focus: a.dataset.focus });
+      open(treeItems[cursor].dataset.open);
       e.preventDefault();
     } else if (k === 'k' || k === 'ArrowUp') {
       cursor = (cursor - 1 + treeItems.length) % treeItems.length;
-      const a = treeItems[cursor];
-      open(a.dataset.open, { focus: a.dataset.focus });
+      open(treeItems[cursor].dataset.open);
       e.preventDefault();
     } else if (k === 'n') { (currentKey && currentKey.startsWith('project:') ? stepProject : step)(1); e.preventDefault(); }
     else if (k === 'p') { (currentKey && currentKey.startsWith('project:') ? stepProject : step)(-1); e.preventDefault(); }
@@ -1041,7 +1030,6 @@
   /* ── start ─────────────────────────────────────────────────────────── */
 
   setFilter('all');
-  mountViz();
   paintThemeButton();
   boot();
   open(keyFromHash(location.hash) || 'about');
