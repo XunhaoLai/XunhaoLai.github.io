@@ -27,7 +27,9 @@
     faint: '#4d5565',
     green: '#7ee787',
     blue: '#79c0ff',
-    amber: '#e3b341'
+    amber: '#e3b341',
+    red: '#ff7b72',
+    purple: '#d2a8ff'
   };
   const COLOR_KEYS = Object.keys(COLOR_FALLBACK);
 
@@ -1478,6 +1480,1633 @@
     }
   }
 
+  /* ================================================================== *
+   * PaperViz — interactive article diagrams (MSA2, FlexPrefill, RLA,
+   * MiniMax-M4, Ring-SWA) built on VizBase with pause controls & theme sync.
+   * ================================================================== */
+
+  const PAPER_INSTANCES = new WeakMap();
+
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawBox(ctx, x, y, w, h, fill, stroke, radius, dash) {
+    drawRoundRect(ctx, x, y, w, h, radius || 3);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) {
+      if (dash) ctx.setLineDash(dash);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (dash) ctx.setLineDash([]);
+    }
+  }
+
+  function drawArrowHead(ctx, x, y, angle, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(angle - 0.45), y - size * Math.sin(angle - 0.45));
+    ctx.lineTo(x - size * Math.cos(angle + 0.45), y - size * Math.sin(angle + 0.45));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawMidText(ctx, s, x, y, color, font, align) {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s, x, y);
+  }
+
+  // Deterministic FlexPrefill attention score maps (16x16 causal block grid)
+  const FP_N = 16;
+  const FP_SCORES = (function buildFp() {
+    const rnd = mulberry32(20250228);
+    const vs = [];
+    const bs = [];
+    for (let r = 0; r < FP_N; r++) {
+      const rv = new Float32Array(FP_N);
+      const rb = new Float32Array(FP_N);
+      for (let c = 0; c <= r; c++) {
+        const d = r - c;
+        let sv = 0.04 + rnd() * 0.04;
+        if (c === 0) sv += 0.56;                         // attention sink col
+        if (d <= 1) sv += 0.62;                          // local diagonal
+        if (c === 3 || c === 7) sv += 0.28 + rnd() * 0.1; // vertical columns
+        if (d === 5 || d === 9) sv += 0.30 + rnd() * 0.08; // slash diagonals
+        rv[c] = sv;
+
+        let sb = 0.04 + rnd() * 0.05;
+        if (c === 0) sb += 0.35;
+        if (d === 0) sb += 0.52;
+        const cluster = ((r * 7 + c * 11) % 13 === 0) || ((r * 3 + c * 5) % 17 === 0);
+        if (cluster) sb += 0.44 + rnd() * 0.25;          // query-specific scattered blocks
+        rb[c] = sb;
+      }
+      // normalize causal row sums to 1
+      let sumV = 0, sumB = 0;
+      for (let c = 0; c <= r; c++) { sumV += rv[c]; sumB += rb[c]; }
+      for (let c = 0; c <= r; c++) { rv[c] /= sumV; rb[c] /= sumB; }
+      vs.push(rv);
+      bs.push(rb);
+    }
+    return { vs, bs };
+  })();
+
+  function fpSelectedRow(scores, row, gamma) {
+    const idx = [];
+    for (let c = 0; c <= row; c++) idx.push(c);
+    idx.sort((a, b) => scores[row][b] - scores[row][a]);
+    const mask = new Uint8Array(FP_N);
+    let acc = 0;
+    let count = 0;
+    for (let i = 0; i < idx.length; i++) {
+      const c = idx[i];
+      mask[c] = 1;
+      count++;
+      acc += scores[row][c];
+      if (acc >= gamma && count >= Math.min(row + 1, 2)) break;
+    }
+    return { mask, count };
+  }
+
+  class PaperDiag extends VizBase {
+    constructor(container, opts) {
+      super(container, opts || {}, PAPER_INSTANCES);
+      this.kind = opts.kind || 'msa2-explorer';
+      this.panel = opts.panel || container.closest('.viz-card') || container.parentElement;
+      this.mode = opts.mode || this._defaultMode();
+      this.param = opts.param !== undefined ? opts.param
+        : (this.kind === 'flexprefill-sim' ? 0.90
+        : (this.kind === 'msa2-explorer' ? 'msa2' : -1));
+      this.paused = false;
+      this.hoverRow = -1;
+      this._t0 = 0;
+      this._t = 0;
+      this._foot = this.panel ? this.panel.querySelector('.viz-foot') : null;
+      this._pauseBtn = this.panel ? this.panel.querySelector('[data-viz-pause]') : null;
+
+      this._buildDom();
+      this._bindControls();
+      this._bind();
+      this._syncFoot();
+      this._syncPauseBtn();
+      this.redraw();
+    }
+
+    _defaultMode() {
+      if (this.kind === 'msa2-explorer') return 'main';
+      if (this.kind === 'msa2-lookahead') return 'lookahead';
+      if (this.kind === 'mflashkv-io') return 'mflashkv';
+      if (this.kind === 'flexprefill-sim') return 'vs';
+      if (this.kind === 'rla-sim') return 'rla';
+      if (this.kind === 'm4-system') return 'serving';
+      if (this.kind === 'ring-swa') return 'swa';
+      return 'default';
+    }
+
+    _ariaLabel() {
+      switch (this.kind) {
+        case 'msa2-explorer':
+          return 'Interactive MSA2 five-component architecture lab covering Shared-KV MQA Main Branch, Exp-Free Multi-Head Indexer, 4x Softmax Pool Compression, 2-Layer Lookahead, and MagiSparse Context Parallelism.';
+        case 'msa2-lookahead':
+          return 'Interactive MSA2 decoding timeline comparing 2-layer indexer lookahead against naive critical-path KV offloading across Main Stream, Aux Stream and Copy Engine.';
+        case 'mflashkv-io':
+          return 'Interactive MFlashKV asynchronous GPU-driven RDMA-NVMe timeline comparing 2-stage split issue/finish SSD access against speculative prefetching with critical-path fix-up reads.';
+        case 'flexprefill-sim':
+          return 'Interactive FlexPrefill sparse attention matrix illustrating query-aware Vertical-Slash and Block-Sparse head patterns under cumulative attention thresholds.';
+        case 'rla-sim':
+          return 'Interactive Residual Linear Attention diagram contrasting single-token linear attention correction against RLA auxiliary residual-fitting state dynamics.';
+        case 'm4-system':
+          return 'Interactive MiniMax-M4 architecture flow toggling between MSA2 plus MFlashKV SSD-offloaded serving and Scale-Out to MOPD Scale-In reinforcement learning.';
+        case 'ring-swa':
+          return 'Interactive Ring Sliding Window Attention simulator animating four context-parallel GPU ranks exchanging KV shards over a causal sliding-window mask.';
+        default:
+          return 'Interactive technical diagram.';
+      }
+    }
+
+    _buildDom() {
+      const root = document.createElement('div');
+      root.className = 'pv';
+      const canvas = document.createElement('canvas');
+      canvas.className = 'pv-canvas';
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', this._ariaLabel());
+      root.appendChild(canvas);
+      this.container.appendChild(root);
+      this.root = root;
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+    }
+
+    _bindControls() {
+      if (!this.panel) return;
+      this._onPanelClick = (e) => {
+        const modeBtn = e.target.closest('button[data-viz-mode]');
+        if (modeBtn) {
+          this.mode = modeBtn.dataset.vizMode;
+          this.panel.querySelectorAll('button[data-viz-mode]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b === modeBtn));
+          });
+          this._syncFoot();
+          this._draw();
+          return;
+        }
+        const paramBtn = e.target.closest('button[data-viz-param]');
+        if (paramBtn) {
+          const rawP = paramBtn.dataset.vizParam;
+          this.param = (rawP !== '' && !isNaN(Number(rawP))) ? Number(rawP) : rawP;
+          this.panel.querySelectorAll('button[data-viz-param]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b === paramBtn));
+          });
+          this._syncFoot();
+          this._draw();
+          return;
+        }
+        const pauseBtn = e.target.closest('button[data-viz-pause]');
+        if (pauseBtn) {
+          this.paused = !this.paused;
+          this._syncPauseBtn();
+          if (this.paused) this._stop();
+          else this._start();
+          this._draw();
+        }
+      };
+      this.panel.addEventListener('click', this._onPanelClick);
+    }
+
+    _syncPauseBtn() {
+      if (!this._pauseBtn) return;
+      const zh = document.documentElement.getAttribute('data-lang') === 'zh';
+      if (zh) {
+        this._pauseBtn.textContent = this.paused ? '播放' : '暂停';
+        this._pauseBtn.setAttribute('aria-label', this.paused ? '播放动画' : '暂停动画');
+      } else {
+        this._pauseBtn.textContent = this.paused ? 'play' : 'pause';
+        this._pauseBtn.setAttribute('aria-label', this.paused ? 'Play animation' : 'Pause animation');
+      }
+    }
+
+    _bind() {
+      if (this.kind === 'flexprefill-sim') {
+        this._onMove = (e) => {
+          const r = this._fpRowAt(e);
+          if (r === this.hoverRow) return;
+          this.hoverRow = r;
+          this.canvas.style.cursor = r >= 0 ? 'pointer' : 'default';
+          this._syncFoot();
+          this._draw();
+        };
+        this._onLeave = () => {
+          if (this.hoverRow < 0) return;
+          this.hoverRow = -1;
+          this.canvas.style.cursor = 'default';
+          this._syncFoot();
+          this._draw();
+        };
+        this.canvas.addEventListener('pointermove', this._onMove);
+        this.canvas.addEventListener('pointerleave', this._onLeave);
+      }
+      this._onLang = () => {
+        this._syncFoot();
+        this._syncPauseBtn();
+        this._draw();
+      };
+      document.addEventListener('xh:lang', this._onLang);
+      this._bindCommon();
+    }
+
+    destroy() {
+      if (this.destroyed) return;
+      if (this.panel && this._onPanelClick) this.panel.removeEventListener('click', this._onPanelClick);
+      if (this._onMove) this.canvas.removeEventListener('pointermove', this._onMove);
+      if (this._onLeave) this.canvas.removeEventListener('pointerleave', this._onLeave);
+      if (this._onLang) document.removeEventListener('xh:lang', this._onLang);
+      this._destroyCommon();
+    }
+
+    _onLayout() {}
+
+    _layoutFor(W) {
+      const compact = W < 540;
+      let H = 268;
+      if (this.kind === 'msa2-explorer') H = compact ? 378 : 268;
+      else if (this.kind === 'msa2-lookahead') H = compact ? 236 : 254;
+      else if (this.kind === 'mflashkv-io') H = compact ? 256 : 262;
+      else if (this.kind === 'flexprefill-sim') H = compact ? 290 : 272;
+      else if (this.kind === 'rla-sim') H = compact ? 276 : 264;
+      else if (this.kind === 'm4-system') H = compact ? 268 : 252;
+      else if (this.kind === 'ring-swa') H = compact ? 286 : 262;
+      return { W, H, compact };
+    }
+
+    _rebuildStatic() {
+      const L = this._layout;
+      if (!L || !this.canvas.width || !this.canvas.height) return;
+      const C = this._theme;
+      const st = makeLayer(this.canvas.width, this.canvas.height);
+      const ctx = st.getContext('2d');
+      ctx.setTransform(this.canvas.width / L.W, 0, 0, this.canvas.height / L.H, 0, 0);
+      drawBackdrop(ctx, L.W, L.H, C);
+      drawFrame(ctx, L.W, L.H, C);
+      this._staticCanvas = st;
+    }
+
+    _start() {
+      if (this.destroyed || this.paused || this._visible === false || !this._layout) return;
+      if (this.reducedMotion()) {
+        this._t = 2400;
+        this._draw();
+        return;
+      }
+      if (this._raf) return;
+      this._t0 = now() - this._t;
+      const step = () => {
+        this._raf = 0;
+        if (this.destroyed || this.paused || document.hidden) return;
+        this._t = (now() - this._t0) % 60000;
+        this._draw();
+        this._raf = global.requestAnimationFrame(step);
+      };
+      this._raf = global.requestAnimationFrame(step);
+    }
+
+    _syncFoot() {
+      if (!this._foot) return;
+      const zh = document.documentElement.getAttribute('data-lang') === 'zh';
+      if (this.kind === 'msa2-explorer') {
+        const isMsa2 = this.param !== 'base';
+        if (this.mode === 'main') {
+          this._foot.innerHTML = zh
+            ? (isMsa2
+              ? '<span>主分支：<b class="tag-ok">Shared-KV MQA (Hq=128, Hkv=1, dh=256)</b></span>'
+                + '<span>Value：<b>192 维免旋转共享</b></span>'
+                + '<span>块粒度：<b>16 tok = 4 KB FP8 = 1 个 SSD 页（KV 降 4×）</b></span>'
+              : '<span>基线：<b class="tag-warn">MSA v1 GQA（K/V 分离存储）</b></span>'
+                + '<span>块粒度：<b>128 tok / 组</b></span>'
+                + '<span>瓶颈：<b>查询复用率 G 受限 · 2× KV 读流量</b></span>')
+            : (isMsa2
+              ? '<span>main: <b class="tag-ok">Shared-KV MQA (Hq=128, Hkv=1, dh=256)</b></span>'
+                + '<span>value: <b>192-d rotary-free</b></span>'
+                + '<span>unit: <b>16 tok = 4 KB FP8 = 1 SSD page (4× less KV)</b></span>'
+              : '<span>baseline: <b class="tag-warn">MSA v1 GQA (separate K/V)</b></span>'
+                + '<span>block: <b>128 tok / group</b></span>'
+                + '<span>bottleneck: <b>lower query reuse G · 2× KV reads</b></span>');
+        } else if (this.mode === 'indexer') {
+          this._foot.innerHTML = zh
+            ? (isMsa2
+              ? '<span>索引器：<b class="tag-ok">16 头 · 无指数 Max-Max</b></span>'
+                + '<span>跨头校准：<b>共享 L̄（ℒ_distill + ℒ_head）</b></span>'
+                + '<span>SFU 开销：<b>推理零 exp()</b></span>'
+              : '<span>基线：<b class="tag-err">独立单头 L_h（无 ℒ_head）</b></span>'
+                + '<span>问题：<b>头偏置 +c_h 翻转原始 Max-Max 胜者</b></span>'
+                + '<span>后果：<b>块排序偏离真实 Softmax</b></span>')
+            : (isMsa2
+              ? '<span>indexer: <b class="tag-ok">16 heads · exp-free Max-Max</b></span>'
+                + '<span>alignment: <b>shared L̄ (ℒ_distill + ℒ_head)</b></span>'
+                + '<span>SFU cost: <b>0 exp() at inference</b></span>'
+              : '<span>baseline: <b class="tag-err">per-head L_h (no ℒ_head)</b></span>'
+                + '<span>failure: <b>head bias +c_h flips raw Max-Max winner</b></span>'
+                + '<span>effect: <b>ranking diverges from softmax</b></span>');
+        } else if (this.mode === 'compress') {
+          this._foot.innerHTML = zh
+            ? (isMsa2
+              ? '<span>压缩方式：<b class="tag-ok">4× Softmax Pool（可学习探针 q̂）</b></span>'
+                + '<span>1M 预填充：<b>索引 FLOPs 与显存同步降 4×</b></span>'
+                + '<span>RULER-24K MK：<b>99.2%（基线 98.6%）</b></span>'
+              : '<span>基线：<b class="tag-err">4× 均匀 AvgPool</b></span>'
+                + '<span>问题：<b>0.25 等权平均稀释显著目标键</b></span>'
+                + '<span>RULER-32K MK：<b>召回率 81.8% → 28.2%</b></span>')
+            : (isMsa2
+              ? '<span>compression: <b class="tag-ok">4× Softmax Pool (probe q̂)</b></span>'
+                + '<span>1M prefill: <b>4× less index FLOPs &amp; HBM</b></span>'
+                + '<span>RULER-24K MK: <b>99.2% (vs 98.6% baseline)</b></span>'
+              : '<span>baseline: <b class="tag-err">4× Uniform AvgPool</b></span>'
+                + '<span>failure: <b>0.25 equal weights dilute salient key</b></span>'
+                + '<span>RULER-32K MK: <b>drops 81.8% → 28.2%</b></span>');
+        } else if (this.mode === 'lookahead') {
+          this._foot.innerHTML = zh
+            ? (isMsa2
+              ? '<span>暴露停顿：<b class="tag-ok">0 ms 暴露延迟</b></span>'
+                + '<span>输入来源：<b>梯度截断 MoE 前状态 X′_(n−2)</b></span>'
+                + '<span>掩盖窗口：<b>索引 ∥ MoE_(n−2) · KV 预取 ∥ Layer_(n−1)</b></span>'
+              : '<span>暴露停顿：<b class="tag-err">索引与 KV 拉取直接阻塞关键路径</b></span>'
+                + '<span>通信重叠：<b>无</b></span>'
+                + '<span>后果：<b>Attn n 必须空等 H2D/SSD 完成</b></span>')
+            : (isMsa2
+              ? '<span>stall: <b class="tag-ok">0 exposed latency</b></span>'
+                + '<span>source: <b>detached pre-MoE X′_(n−2)</b></span>'
+                + '<span>window: <b>Idx ∥ MoE_(n−2) · KV fetch ∥ Layer_(n−1)</b></span>'
+              : '<span>stall: <b class="tag-err">Idx n + KV fetch on critical path</b></span>'
+                + '<span>overlap: <b>none</b></span>'
+                + '<span>effect: <b>Attn n blocks until H2D/SSD completes</b></span>');
+        } else {
+          this._foot.innerHTML = zh
+            ? (isMsa2
+              ? '<span>负载均衡：<b class="tag-ok">零填充 · fragment_indices 共享前缀复用</b></span>'
+                + '<span>裁剪 + 二阶段：<b>总量 −68.7% · 跨节点再降 −77.2%</b></span>'
+                + '<span>三阶段单网卡峰值：<b>266.9K → 39.2K（−85.3%）</b></span>'
+              : '<span>基线：<b class="tag-err">直传 All-Gather 上下文并行</b></span>'
+                + '<span>负载倾斜：<b>前序块网卡单层发送高达 266.9K token</b></span>'
+                + '<span>扩展上限：<b>512K 以上无法掩盖通信延迟</b></span>')
+            : (isMsa2
+              ? '<span>balance: <b class="tag-ok">zero padding · fragment_indices prefix reuse</b></span>'
+                + '<span>clip + 2-stage: <b>−68.7% vol · −77.2% inter-node</b></span>'
+                + '<span>3-stage NIC max: <b>266.9K → 39.2K (−85.3%)</b></span>'
+              : '<span>baseline: <b class="tag-err">direct all-gather CP</b></span>'
+                + '<span>skew: <b>early-chunk NICs send 266.9K tok/layer</b></span>'
+                + '<span>limit: <b>cannot overlap beyond 512K</b></span>');
+        }
+      } else if (this.kind === 'msa2-lookahead') {
+        if (this.mode === 'lookahead') {
+          this._foot.innerHTML = zh
+            ? '<span>暴露停顿：<b class="tag-ok">0 ms 暴露延迟</b></span><span>掩盖窗口：<b>2 MoE + 1 Attn</b></span><span>卸载单元：<b>16 tok × 256 FP8 = 4 KB SSD 页</b></span>'
+            : '<span>stall: <b class="tag-ok">0 exposed latency</b></span><span>window: <b>2 MoE + 1 Attn</b></span><span>offload unit: <b>16 tok × 256 FP8 = 4 KB SSD page</b></span>';
+        } else {
+          this._foot.innerHTML = zh
+            ? '<span>暴露停顿：<b class="tag-err">索引与 KV 拉取卡在关键路径</b></span><span>重叠：<b>无</b></span><span>后果：<b>Attn n 阻塞等待 H2D 完成</b></span>'
+            : '<span>stall: <b class="tag-err">Idx n + KV fetch on critical path</b></span><span>overlap: <b>none</b></span><span>effect: <b>Attn n blocks until H2D completes</b></span>';
+        }
+      } else if (this.kind === 'mflashkv-io') {
+        if (this.mode === 'mflashkv') {
+          this._foot.innerHTML = zh
+            ? '<span>读停顿占比：<b class="tag-ok">0.8% @ 1,152 并发会话</b></span>'
+              + '<span>≤25ms TPOT：<b>53.8K tok/s（1.39× 全 HBM）</b></span>'
+              + '<span>远端存储 CPU：<b>零逐笔开销 · 无常驻 GPU 轮询核</b></span>'
+            : '<span>read stall: <b class="tag-ok">0.8% @ 1,152 sessions</b></span>'
+              + '<span>≤25ms TPOT: <b>53.8K tok/s (1.39× All-HBM)</b></span>'
+              + '<span>remote CPU: <b>0 per-I/O work · no GPU poller</b></span>';
+        } else {
+          this._foot.innerHTML = zh
+            ? '<span>读停顿占比：<b class="tag-err">23.4%（二次精确索引 + 补读阻塞）</b></span>'
+              + '<span>推测误判率：<b>中位 12.4–18% · 最差层高达 54%</b></span>'
+              + '<span>性能差距：<b>吞吐低 1.5–1.8× · TPOT 高 48–52%</b></span>'
+            : '<span>read stall: <b class="tag-err">23.4% (2nd indexer pass + fix-up)</b></span>'
+              + '<span>miss rate: <b>12.4–18% median · up to 54% worst layer</b></span>'
+              + '<span>gap: <b>1.5–1.8× lower throughput · +48–52% TPOT</b></span>';
+        }
+      } else if (this.kind === 'flexprefill-sim') {
+        const scores = this.mode === 'vs' ? FP_SCORES.vs : FP_SCORES.bs;
+        const gamma = Number(this.param) || 0.90;
+        let sel = 0, tot = 0;
+        for (let r = 0; r < FP_N; r++) {
+          tot += r + 1;
+          sel += fpSelectedRow(scores, r, gamma).count;
+        }
+        const sp = ((1 - sel / tot) * 100).toFixed(0);
+        const jsd = this.mode === 'vs' ? '0.04 < τ (0.10)' : '0.18 ≥ τ (0.10)';
+        const pat = this.mode === 'vs' ? 'Vertical-Slash' : 'Block-Sparse';
+        this._foot.innerHTML = zh
+          ? '<span>模式：<b>' + pat + '</b></span>'
+            + '<span>JSD：<b class="' + (this.mode === 'vs' ? 'tag-ok' : 'tag-warn') + '">' + jsd + '</b></span>'
+            + '<span>γ = <b>' + gamma.toFixed(2) + '</b></span>'
+            + '<span>选中块：<b>' + sel + '/' + tot + ' 块</b>（稀疏度 ' + sp + '%）</span>'
+          : '<span>pattern: <b>' + pat + '</b></span>'
+            + '<span>JSD: <b class="' + (this.mode === 'vs' ? 'tag-ok' : 'tag-warn') + '">' + jsd + '</b></span>'
+            + '<span>γ = <b>' + gamma.toFixed(2) + '</b></span>'
+            + '<span>active: <b>' + sel + '/' + tot + ' blocks</b> (' + sp + '% sparse)</span>';
+      } else if (this.kind === 'rla-sim') {
+        if (this.mode === 'rla') {
+          this._foot.innerHTML = zh
+            ? '<span>循环状态：<b class="tag-ok">基础状态 S_t + 残差状态 R_t</b></span>'
+              + '<span>门控：<b>α（衰减）· β（写入）· γ（残差）</b></span>'
+              + '<span>复杂度：<b>O(N) 时间 · O(d²) 状态</b></span>'
+            : '<span>states: <b class="tag-ok">base S_t + residual R_t</b></span>'
+              + '<span>gates: <b>α (decay) · β (write) · γ (residual)</b></span>'
+              + '<span>complexity: <b>O(N) time · O(d²) state</b></span>';
+        } else {
+          this._foot.innerHTML = zh
+            ? '<span>循环状态：<b class="tag-warn">仅单一状态 S_t</b></span>'
+              + '<span>更新方式：<b>单步瞬时误差校正</b></span>'
+              + '<span>瓶颈：<b>长距联想召回中预测残差持续累积</b></span>'
+            : '<span>states: <b class="tag-warn">single state S_t only</b></span>'
+              + '<span>correction: <b>single-token update</b></span>'
+              + '<span>bottleneck: <b>residual errors accumulate on long recall</b></span>';
+        }
+      } else if (this.kind === 'm4-system') {
+        if (this.mode === 'serving') {
+          this._foot.innerHTML = zh
+            ? '<span>模型规模：<b>2.74T 总参 / 66B 激活</b></span>'
+              + '<span>KV 层级：<b class="tag-ok">MFlashKV 池化 SSD + MSA2 前瞻</b></span>'
+              + '<span>昇腾 950DT：<b>1,589 tps/卡 @ 100 tps/用户</b></span>'
+            : '<span>model: <b>2.74T total / 66B active</b></span>'
+              + '<span>KV tier: <b class="tag-ok">SSD via MFlashKV + MSA2 lookahead</b></span>'
+              + '<span>Ascend 950DT: <b>1,589 tps/chip @ 100 tps/user</b></span>';
+        } else {
+          this._foot.innerHTML = zh
+            ? '<span>横向扩展：<b>28 个垂域专精 RL 专家</b></span>'
+              + '<span>纵向融合：<b class="tag-ok">MOPD 多教师在策略统一蒸馏</b></span>'
+              + '<span>算力扩展：<b>最高 100× RL 算力持续不饱和提升</b></span>'
+            : '<span>scale out: <b>28 domain-specialized RL experts</b></span>'
+              + '<span>scale in: <b class="tag-ok">MOPD unified consolidation</b></span>'
+              + '<span>RL scaling: <b>non-saturating gains up to 100× compute</b></span>';
+        }
+      } else if (this.kind === 'ring-swa') {
+        const rd = this.param >= 0
+          ? (zh ? '第 ' + this.param + ' 轮' : 'round r = ' + this.param)
+          : (zh ? '自动循环 r = 0..2' : 'auto cycle r = 0..2');
+        const modeLbl = this.mode === 'stream'
+          ? (zh ? '滑窗 SWA + 第 0 列注意力汇聚' : 'SWA + Col-0 Attention Sink')
+          : (zh ? '滑动窗口（W = 1.5M）' : 'Sliding Window (W = 1.5M)');
+        this._foot.innerHTML = zh
+          ? '<span>模式：<b class="tag-ok">' + modeLbl + '</b></span>'
+            + '<span>通信轮次：<b>C = min(⌈W/M⌉, cp−1) = 2</b></span>'
+            + '<span>当前状态：<b>' + rd + '</b></span>'
+          : '<span>mode: <b class="tag-ok">' + modeLbl + '</b></span>'
+            + '<span>comm rounds: <b>C = min(⌈W/M⌉, cp−1) = 2</b></span>'
+            + '<span>state: <b>' + rd + '</b></span>';
+      }
+    }
+
+    _fpRowAt(e) {
+      const L = this._layout;
+      if (!L || !this._fpBox) return -1;
+      const r = this.canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return -1;
+      const x = (e.clientX - r.left) * (L.W / r.width);
+      const y = (e.clientY - r.top) * (L.H / r.height);
+      const b = this._fpBox;
+      if (x < b.x || x > b.x + b.s || y < b.y || y > b.y + b.s) return -1;
+      return clampInt(Math.floor((y - b.y) / (b.s / FP_N)), 0, FP_N - 1);
+    }
+
+    _draw() {
+      const ctx = this.ctx;
+      const L = this._layout;
+      if (!ctx || !L || !this._staticCanvas) return;
+      const C = this._theme;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this._staticCanvas, 0, 0);
+      ctx.setTransform(this.canvas.width / L.W, 0, 0, this.canvas.height / L.H, 0, 0);
+
+      if (this.kind === 'msa2-explorer') this._drawMsa2Explorer(ctx, L, C);
+      else if (this.kind === 'msa2-lookahead') this._drawMsa2Lookahead(ctx, L, C, this.mode === 'lookahead');
+      else if (this.kind === 'mflashkv-io') this._drawMflashkv(ctx, L, C);
+      else if (this.kind === 'flexprefill-sim') this._drawFlexPrefill(ctx, L, C);
+      else if (this.kind === 'rla-sim') this._drawRla(ctx, L, C);
+      else if (this.kind === 'm4-system') this._drawM4(ctx, L, C);
+      else if (this.kind === 'ring-swa') this._drawRingSwa(ctx, L, C);
+    }
+
+    /* ── 1. MSA2 Five-Component Architecture Explorer ───────────────── */
+    _drawMsa2Explorer(ctx, L, C) {
+      const isMsa2 = this.param !== 'base';
+      if (this.mode === 'lookahead') {
+        this._drawMsa2Lookahead(ctx, L, C, isMsa2);
+        return;
+      }
+      if (this.mode === 'main') {
+        this._drawMsa2Main(ctx, L, C, isMsa2);
+        return;
+      }
+      if (this.mode === 'indexer') {
+        this._drawMsa2Indexer(ctx, L, C, isMsa2);
+        return;
+      }
+      if (this.mode === 'compress') {
+        this._drawMsa2Compress(ctx, L, C, isMsa2);
+        return;
+      }
+      this._drawMsa2MagiSparse(ctx, L, C, isMsa2);
+    }
+
+    _drawMsa2Main(ctx, L, C, isMsa2) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 11) + 'px ' + C.mono;
+      const u = (this._t % 2600) / 2600;
+      const pad = L.compact ? 12 : 16;
+      const stacked = L.compact;
+      const splitX = stacked ? W - pad : Math.round(W * 0.53);
+      const lw = stacked ? (W - pad * 2) : (splitX - pad - 10);
+
+      drawText(ctx, isMsa2
+        ? (stacked ? 'MSA2 Main: Shared-KV MQA (Hq=128, dh=256)' : 'MSA2 Main: Shared-KV MQA (Hq=128, Hkv=1, dh=256)')
+        : (stacked ? 'Baseline: Separate-KV GQA (128-tok blocks)' : 'MSA v1 Baseline: Separate-KV GQA (128-tok blocks)'),
+        pad, 13, rgba(isMsa2 ? C.green : C.amber), fBold);
+
+      // Query fan-in to KV block layout (caption placed cleanly ABOVE heads)
+      drawText(ctx, isMsa2
+        ? '128 Query Heads reuse 1 loaded KV tile'
+        : 'Query groups load separate K & V buffers',
+        pad, 31, rgba(C.dim), fSmall);
+
+      const qY = 46;
+      const qH = stacked ? 26 : 32;
+      const nHeads = 8;
+      const gap = 3;
+      const hw = (lw - gap * (nHeads - 1)) / nHeads;
+      for (let i = 0; i < nHeads; i++) {
+        const hx = pad + i * (hw + gap);
+        const pulse = Math.sin((u * TAU) + i * 0.55) * 0.5 + 0.5;
+        drawBox(ctx, hx, qY, hw, qH, rgba(C.blue, 0.14 + pulse * 0.16), rgba(C.blue, 0.72), 3);
+        drawMidText(ctx, isMsa2 ? ('q' + (i * 16 + 1)) : ('g' + (i + 1)), hx + hw * 0.5, qY + qH * 0.5, rgba(C.bright), fSmall);
+      }
+
+      const kvY = stacked ? 96 : 112;
+      const kvH = stacked ? 44 : 52;
+      if (isMsa2) {
+        const midX = pad + lw * 0.5;
+        ctx.strokeStyle = rgba(C.blue, 0.45);
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < nHeads; i++) {
+          const hx = pad + i * (hw + gap) + hw * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(hx, qY + qH);
+          ctx.bezierCurveTo(hx, qY + qH + 14, midX, kvY - 12, midX, kvY);
+          ctx.stroke();
+          if (i % 2 === 0) {
+            const p = (u + i * 0.12) % 1;
+            drawDot(ctx, hx + (midX - hx) * p, (qY + qH) + (kvY - qY - qH) * p, 2.2, C.blue, 0.9, 2.5);
+          }
+        }
+        const ropeW = Math.round(lw * 0.25);
+        const valW = lw - ropeW;
+        drawBox(ctx, pad, kvY, ropeW - 2, kvH, rgba(C.amber, 0.18), rgba(C.amber, 0.85), 4);
+        drawMidText(ctx, 'RoPE', pad + (ropeW - 2) * 0.5, kvY + kvH * 0.36, rgba(C.amber), fBold);
+        drawMidText(ctx, '64d K', pad + (ropeW - 2) * 0.5, kvY + kvH * 0.70, rgba(C.dim), fSmall);
+
+        drawBox(ctx, pad + ropeW + 2, kvY, valW - 2, kvH, rgba(C.green, 0.18), rgba(C.green, 0.88), 4);
+        drawMidText(ctx, 'Rotary-Free Shared K & V', pad + ropeW + 2 + (valW - 2) * 0.5, kvY + kvH * 0.36, rgba(C.bright), fBold);
+        drawMidText(ctx, stacked ? '192d · zero inv-RoPE error' : '192 dims · zero BF16/FP8 inv-RoPE error', pad + ropeW + 2 + (valW - 2) * 0.5, kvY + kvH * 0.70, rgba(C.green), fSmall);
+
+        const ssdY = kvY + kvH + (stacked ? 8 : 14);
+        const ssdH = stacked ? 34 : 40;
+        drawBox(ctx, pad, ssdY, lw, ssdH, rgba(C.purple, 0.14), rgba(C.purple, 0.78), 4);
+        drawMidText(ctx, stacked ? '16 tok × 256 FP8 = 4 KB = 1 SSD Page' : '16 tok × 256 FP8 = 4,096 B = 1 NVMe SSD Page', pad + lw * 0.5, ssdY + ssdH * 0.34, rgba(C.bright), fSmall);
+        drawMidText(ctx, stacked ? 'k=128 (2,048 tok) · 4× smaller KV' : 'k = 128 blocks (2,048 tok budget) · 4× smaller KV vs M3', pad + lw * 0.5, ssdY + ssdH * 0.72, rgba(C.dim), fSmall);
+      } else {
+        const halfW = (lw - 10) * 0.5;
+        drawBox(ctx, pad, kvY, halfW, kvH, rgba(C.amber, 0.14), rgba(C.amber, 0.7), 4);
+        drawMidText(ctx, 'Key Cache (GQA)', pad + halfW * 0.5, kvY + kvH * 0.36, rgba(C.bright), fBold);
+        drawMidText(ctx, 'separate H_kv heads', pad + halfW * 0.5, kvY + kvH * 0.70, rgba(C.dim), fSmall);
+
+        drawBox(ctx, pad + halfW + 10, kvY, halfW, kvH, rgba(C.red, 0.14), rgba(C.red, 0.7), 4);
+        drawMidText(ctx, 'Value Cache (GQA)', pad + halfW + 10 + halfW * 0.5, kvY + kvH * 0.36, rgba(C.bright), fBold);
+        drawMidText(ctx, '2× HBM read traffic', pad + halfW + 10 + halfW * 0.5, kvY + kvH * 0.70, rgba(C.dim), fSmall);
+
+        const ssdY = kvY + kvH + (stacked ? 8 : 14);
+        const ssdH = stacked ? 34 : 40;
+        drawBox(ctx, pad, ssdY, lw, ssdH, rgba(C.raise, 0.8), rgba(C.line), 4, [4, 3]);
+        drawMidText(ctx, stacked ? '128-tok blocks for tensor-core occupancy' : '128-tok coarse blocks required for tensor-core occupancy', pad + lw * 0.5, ssdY + ssdH * 0.34, rgba(C.text), fSmall);
+        drawMidText(ctx, stacked ? '4× larger KV · high SSD read amp.' : '4× larger KV footprint · high read amplification on SSD', pad + lw * 0.5, ssdY + ssdH * 0.72, rgba(C.dim), fSmall);
+      }
+
+      // Roofline telemetry gauges (right column on desktop, bottom band on mobile)
+      const rx = stacked ? pad : (splitX + 10);
+      const rw = stacked ? (W - pad * 2) : (W - rx - pad);
+      const ry0 = stacked ? 198 : 38;
+      drawText(ctx, 'GPU Hardware Roofline Metrics', rx, ry0, rgba(C.dim), fSmall);
+
+      const bars = [
+        { lbl: stacked ? 'Arithmetic Intensity' : 'Arithmetic Intensity (F_MMA/IO)', val: isMsa2 ? 'G=128 · shared' : 'GQA baseline', pct: isMsa2 ? 0.94 : 0.30, col: C.green },
+        { lbl: stacked ? 'MMA / Exp 2(dh+dv)' : 'MMA / Exp Ratio  2(dh+dv)', val: isMsa2 ? '896 FLOP/exp' : '512 FLOP/exp', pct: isMsa2 ? 0.88 : 0.50, col: C.blue },
+        { lbl: stacked ? 'FP8 Prefill TFLOP/s' : 'FP8 Prefill Kernel TFLOP/s', val: isMsa2 ? '4.48× vs MSA' : '1.00× (MSA)', pct: isMsa2 ? 0.78 : 0.18, col: C.amber },
+        { lbl: stacked ? 'FP8 Decode TFLOP/s' : 'FP8 Decode Kernel TFLOP/s', val: isMsa2 ? '8.00× vs MSA' : '1.00× (MSA)', pct: isMsa2 ? 0.96 : 0.13, col: C.purple }
+      ];
+      let by = ry0 + 20;
+      const stepY = stacked ? 23 : 26;
+      bars.forEach((b, i) => {
+        drawText(ctx, b.lbl, rx, by, rgba(C.text), fSmall);
+        drawText(ctx, b.val, rx + rw, by, rgba(isMsa2 ? b.col : C.dim), fBold, 'right');
+        by += 14;
+        drawBox(ctx, rx, by, rw, 9, rgba(C.raise, 0.9), rgba(C.line), 2);
+        const breath = isMsa2 ? (0.02 * Math.sin(u * TAU + i)) : 0;
+        drawBox(ctx, rx + 1, by + 1, Math.max(8, (rw - 2) * (b.pct + breath)), 7, rgba(isMsa2 ? b.col : C.dim, isMsa2 ? 0.82 : 0.55), null, 2);
+        by += stepY;
+      });
+    }
+
+    _drawMsa2Indexer(ctx, L, C, isMsa2) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 11) + 'px ' + C.mono;
+      const u = (this._t % 2600) / 2600;
+      const pad = L.compact ? 12 : 16;
+
+      drawText(ctx, isMsa2
+        ? (L.compact ? 'Shared LSE L̄: Raw Max-Max = Softmax' : 'Shared LSE L̄ (ℒ_distill + ℒ_head): Raw Max-Max Matches Softmax')
+        : (L.compact ? 'Per-Head L_h: Bias +c_h Flips Winner!' : 'Per-Head LSE L_h (w/o ℒ_head): Additive Bias +c_h Flips Winner!'),
+        pad, 14, rgba(isMsa2 ? C.green : C.red), fBold);
+
+      const midGap = L.compact ? 42 : 66;
+      const panelW = Math.floor((W - pad * 2 - midGap) * 0.5);
+      const lx = pad;
+      const rx = pad + panelW + midGap;
+      const chartY = L.compact ? 72 : 58;
+      const chartH = L.compact ? Math.min(200, H - 150) : (H - 114);
+
+      const drawHeadChart = (x0, title, groups, winGroup, showBias) => {
+        drawMidText(ctx, title, x0 + panelW * 0.5, chartY - 16, rgba(C.dim), fSmall);
+        ctx.fillStyle = rgba(C['line-hi'], 0.85);
+        ctx.fillRect(x0 + 4, chartY, 1, chartH);
+        ctx.fillRect(x0 + 4, chartY + chartH, panelW - 8, 1);
+
+        const gGap = L.compact ? 10 : 18;
+        const innerW = panelW - (L.compact ? 16 : 28);
+        const gW = (innerW - gGap) * 0.5;
+        groups.forEach((g, gi) => {
+          const gx = x0 + (L.compact ? 10 : 16) + gi * (gW + gGap);
+          const bGap = L.compact ? 2 : 4;
+          const bw = (gW - bGap * 2) / 3;
+          const biasH = (showBias && gi === 1) ? Math.round(chartH * 0.34) : 0;
+
+          g.vals.forEach((v, bi) => {
+            const bx = gx + bi * (bw + bGap);
+            const bh = Math.round(chartH * v);
+            const by = chartY + chartH - bh;
+            const isWin = (gi === winGroup && bi === g.maxIdx);
+            const col = isWin ? (isMsa2 ? C.purple : C.red) : (isMsa2 ? C.blue : C.amber);
+            drawBox(ctx, bx, by, bw, bh, rgba(col, isWin ? 0.72 : 0.25), rgba(col, isWin ? 0.98 : 0.5), 2);
+            if (isWin) {
+              drawMidText(ctx, 'max', bx + bw * 0.5, by - 9, rgba(isMsa2 ? C.green : C.red), fBold);
+            }
+          });
+          if (biasH > 0) {
+            drawBox(ctx, gx - 2, chartY + chartH - biasH, gW + 4, biasH, rgba(C.red, 0.16), rgba(C.red, 0.78), 2, [3, 2]);
+            drawMidText(ctx, L.compact ? '+c₂' : '+bias c₂', gx + gW * 0.5, chartY + chartH - biasH * 0.5, rgba(C.red), fSmall);
+          }
+          drawMidText(ctx, L.compact ? ('H' + (gi + 1)) : g.name, gx + gW * 0.5, chartY + chartH + 13, rgba(C.text), fSmall);
+        });
+      };
+
+      if (isMsa2) {
+        drawHeadChart(lx, L.compact ? 'Raw Logits (0 exp)' : 'Raw Index Logits s_{h,j} (0 exp)', [
+          { name: 'Head 1', vals: [0.84, 0.30, 0.20], maxIdx: 0 },
+          { name: 'Head 2', vals: [0.44, 0.58, 0.42], maxIdx: 1 }
+        ], 0, false);
+        drawHeadChart(rx, L.compact ? 'Softmax Prob' : 'True Softmax Prob p_{h,j}', [
+          { name: 'Head 1', vals: [0.82, 0.12, 0.08], maxIdx: 0 },
+          { name: 'Head 2', vals: [0.28, 0.42, 0.26], maxIdx: 1 }
+        ], 0, false);
+      } else {
+        drawHeadChart(lx, L.compact ? 'Raw Max-Max' : 'Raw Index Logits s_{h,j} (Max-Max)', [
+          { name: 'Head 1', vals: [0.46, 0.14, 0.10], maxIdx: 0 },
+          { name: 'Head 2', vals: [0.74, 0.86, 0.72], maxIdx: 1 }
+        ], 1, true);
+        drawHeadChart(rx, L.compact ? 'After Softmax' : 'After Softmax (bias cancels)', [
+          { name: 'Head 1', vals: [0.80, 0.12, 0.08], maxIdx: 0 },
+          { name: 'Head 2', vals: [0.24, 0.42, 0.22], maxIdx: 1 }
+        ], 0, false);
+      }
+
+      const ax1 = lx + panelW + 4;
+      const ax2 = rx - 4;
+      const ay = chartY + chartH * 0.5;
+      ctx.strokeStyle = rgba(isMsa2 ? C.green : C.red, 0.85);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(ax1, ay); ctx.lineTo(ax2, ay); ctx.stroke();
+      drawArrowHead(ctx, ax2, ay, 0, 4.5, rgba(isMsa2 ? C.green : C.red));
+      drawMidText(ctx, 'softmax', (ax1 + ax2) * 0.5, ay - 11, rgba(C.dim), fSmall);
+      drawMidText(ctx, isMsa2 ? 'same' : 'flips', (ax1 + ax2) * 0.5, ay + 12, rgba(isMsa2 ? C.green : C.red), fSmall);
+      drawDot(ctx, ax1 + (ax2 - ax1) * u, ay, 2.3, isMsa2 ? C.green : C.red, 0.95, 3);
+
+      drawMidText(ctx, isMsa2
+        ? (L.compact ? 'H_I=16 · consistent (H1 → H1) · 0 exp()' : 'H_I=16 heads (d_I=128) · consistent (H1 → H1) · pure low-precision GEMM + Max-Max')
+        : (L.compact ? 'Ranking flips (H2 → H1) without shared L̄' : 'Ranking flips (H2 → H1)! Head bias fools raw Max-Max unless regularized by shared L̄'),
+        W * 0.5, H - 20, rgba(isMsa2 ? C.green : C.red), fSmall);
+    }
+
+    _drawMsa2Compress(ctx, L, C, isMsa2) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 11) + 'px ' + C.mono;
+      const u = (this._t % 2600) / 2600;
+      const pad = L.compact ? 12 : 16;
+      const stacked = L.compact;
+      const splitX = stacked ? (W - pad) : Math.round(W * 0.58);
+
+      drawText(ctx, isMsa2
+        ? (stacked ? '4× Softmax Pool (probe q̂): Keeps Needle' : '4× Softmax Pool (C=4, learnable probe q̂): Preserves Salient Key')
+        : (stacked ? '4× Uniform AvgPool: Dilutes Needle Key' : '4× Uniform AvgPool (C=4): Equal 0.25 Weights Dilute Needle Key'),
+        pad, 13, rgba(isMsa2 ? C.purple : C.red), fBold);
+
+      // Left / Top: 4-token window -> pooled representative key
+      const weights = isMsa2 ? [0.06, 0.82, 0.07, 0.05] : [0.25, 0.25, 0.25, 0.25];
+      const keyW = stacked ? 34 : 34;
+      const keyGap = stacked ? 10 : 12;
+      const startX = pad + 6;
+      const wTopY = 56;
+      const wMaxH = 38;
+      const keyY = 108;
+      const keyH = stacked ? 54 : 66;
+
+      drawText(ctx, stacked ? '4-token window W_g (16-tok block)' : '4-token window W_g (1 of 4 windows in 16-tok block)', startX, 32, rgba(C.dim), fSmall);
+
+      weights.forEach((w, i) => {
+        const kx = startX + i * (keyW + keyGap);
+        const isNeedle = i === 1;
+        const wh = Math.max(6, Math.round(wMaxH * w));
+        const wCol = isMsa2 ? (isNeedle ? C.purple : C.blue) : C.red;
+        drawBox(ctx, kx, wTopY + (wMaxH - wh), keyW, wh, rgba(wCol, isNeedle && isMsa2 ? 0.78 : 0.35), rgba(wCol, 0.85), 2);
+        drawMidText(ctx, w.toFixed(2), kx + keyW * 0.5, wTopY + (wMaxH - wh) - 8, rgba(isNeedle ? C.bright : C.dim), fSmall);
+
+        drawBox(ctx, kx, keyY, keyW, keyH,
+          rgba(isNeedle ? C.purple : C.raise, isNeedle ? 0.52 : 0.85),
+          rgba(isNeedle ? C.purple : C.line, isNeedle ? 0.95 : 0.85), 3);
+        drawMidText(ctx, 'k' + i, kx + keyW * 0.5, keyY + keyH * 0.5, rgba(isNeedle ? C.bright : C.dim), isNeedle ? fBold : fSmall);
+      });
+      drawText(ctx, '▲ salient key', startX + 1 * (keyW + keyGap) - 6, keyY + keyH + 10, rgba(C.purple), fSmall);
+
+      const grpRight = startX + 4 * keyW + 3 * keyGap + 8;
+      const poolW = 36;
+      const poolX = Math.min(splitX - poolW - 6, grpRight + (stacked ? 42 : 54));
+      const pCol = isMsa2 ? C.purple : C.red;
+
+      ctx.fillStyle = rgba(pCol, 0.14);
+      ctx.beginPath();
+      ctx.moveTo(grpRight, keyY + 6);
+      ctx.lineTo(poolX - 4, keyY + 16);
+      ctx.lineTo(poolX - 4, keyY + keyH - 16);
+      ctx.lineTo(grpRight, keyY + keyH - 6);
+      ctx.closePath();
+      ctx.fill();
+      drawMidText(ctx, isMsa2 ? 'q̂ pool' : 'avg', (grpRight + poolX - 4) * 0.5, keyY + keyH * 0.5, rgba(pCol), fSmall);
+      drawDot(ctx, grpRight + (poolX - 4 - grpRight) * u, keyY + keyH * 0.5, 2.5, pCol, 0.95, 3);
+
+      drawBox(ctx, poolX, keyY + 4, poolW, keyH - 8, rgba(pCol, isMsa2 ? 0.55 : 0.22), rgba(pCol, 0.9), 4, isMsa2 ? null : [3, 2]);
+      drawMidText(ctx, 'k̄_g', poolX + poolW * 0.5, keyY + keyH * 0.5, rgba(C.bright), fBold);
+      drawMidText(ctx, '4→1', poolX + poolW * 0.5, keyY + keyH + 10, rgba(C.dim), fSmall);
+
+      // Right / Bottom: Window Score Preservation + 1M Prefill Impact
+      const rx = stacked ? pad : (splitX + 12);
+      const rw = stacked ? (W - pad * 2) : (W - rx - pad);
+      const topR = stacked ? 196 : 32;
+      drawText(ctx, 'Window Score Retention', rx, topR, rgba(C.dim), fSmall);
+
+      const bY = topR + 22;
+      const bH = stacked ? 74 : 92;
+      ctx.fillStyle = rgba(C['line-hi'], 0.85);
+      ctx.fillRect(rx, bY + bH, rw, 1);
+      ctx.strokeStyle = rgba(C.purple, 0.65);
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(rx, bY + 10); ctx.lineTo(rx + rw, bY + 10); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const colW = Math.min(54, (rw - 24) * 0.42);
+      const bx1 = rx + 12;
+      const bx2 = bx1 + colW + 20;
+      const origH = bH - 10;
+      const poolH = isMsa2 ? Math.round(origH * 0.93) : Math.round(origH * 0.27);
+
+      drawBox(ctx, bx1, bY + bH - origH, colW, origH, rgba(C.dim, 0.2), rgba(C.dim, 0.6), 3, [3, 2]);
+      drawMidText(ctx, 'Orig.', bx1 + colW * 0.5, bY + bH + 12, rgba(C.dim), fSmall);
+
+      drawBox(ctx, bx2, bY + bH - poolH, colW, poolH, rgba(pCol, 0.65), rgba(pCol, 0.95), 3);
+      drawMidText(ctx, isMsa2 ? 'Softmax' : 'AvgPool', bx2 + colW * 0.5, bY + bH + 12, rgba(pCol), fBold);
+      drawMidText(ctx, isMsa2 ? 'Peak kept' : 'Diluted!', bx2 + colW * 0.5, bY + bH - poolH - 9, rgba(pCol), fSmall);
+
+      const mY = bY + bH + 26;
+      drawBox(ctx, rx, mY, rw, 52, rgba(C.raise, 0.85), rgba(C.line), 4);
+      drawText(ctx, '1M Prefill Indexer Share:', rx + 9, mY + 8, rgba(C.dim), fSmall);
+      drawText(ctx, isMsa2 ? '66.0% → 4× less FLOPs & HBM' : '66.0% → fast, but recall drops', rx + 9, mY + 23, rgba(isMsa2 ? C.green : C.red), fBold);
+      drawText(ctx, isMsa2 ? 'RULER-24K MK: 99.2% vs 98.6%' : 'RULER-32K MK: 81.8% → 28.2%', rx + 9, mY + 38, rgba(C.text), fSmall);
+    }
+
+    _drawMsa2MagiSparse(ctx, L, C, isMsa2) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 11) + 'px ' + C.mono;
+      const u = (this._t % 3000) / 3000;
+      const pad = L.compact ? 12 : 16;
+      const stacked = L.compact;
+      const splitX = stacked ? (W - pad) : Math.round(W * 0.45);
+
+      drawText(ctx, isMsa2
+        ? (stacked ? 'MagiSparse CP: Zero-Pad + 3-Stage Hierarchy' : 'MagiSparse CP: Zero-Padding Balance + 3-Stage Hierarchy')
+        : (stacked ? 'Direct CP: Causal Load Skew & NIC Bottleneck' : 'Direct All-Gather CP: Causal Load Skew & NIC Bottleneck'),
+        pad, 13, rgba(isMsa2 ? C.green : C.red), fBold);
+
+      const triSize = stacked ? 94 : Math.min(144, splitX - pad * 2 - 14);
+      const tx = pad + (stacked ? 6 : 14);
+      const ty = stacked ? 44 : 46;
+
+      drawText(ctx, isMsa2 ? 'Balanced Chunks (CP0 = CP1)' : 'Contiguous Split (Skewed)', tx, 31, rgba(C.dim), fSmall);
+
+      ctx.fillStyle = rgba(C.raise, 0.7);
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx, ty + triSize);
+      ctx.lineTo(tx + triSize, ty + triSize);
+      ctx.closePath();
+      ctx.fill();
+
+      const band = (y0f, y1f, col, alpha) => {
+        ctx.fillStyle = rgba(col, alpha);
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + triSize * y0f);
+        ctx.lineTo(tx + triSize * y0f, ty + triSize * y0f);
+        ctx.lineTo(tx + triSize * y1f, ty + triSize * y1f);
+        ctx.lineTo(tx, ty + triSize * y1f);
+        ctx.closePath();
+        ctx.fill();
+      };
+
+      const metaX = stacked ? (tx + triSize + 14) : tx;
+      const metaY = stacked ? (ty + 18) : (ty + triSize + 10);
+
+      if (isMsa2) {
+        band(0.0, 0.22, C.amber, 0.55);
+        band(0.22, 0.52, C.blue, 0.55);
+        band(0.52, 0.72, C.amber, 0.55);
+        band(0.72, 0.88, C.blue, 0.55);
+        band(0.88, 1.0, C.amber, 0.55);
+        ctx.strokeStyle = rgba(C.green, 0.9);
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(tx + 1, ty + triSize * 0.52, triSize * 0.22, triSize * 0.20);
+        drawText(ctx, 'CP0: 45,180 pairs', metaX, metaY, rgba(C.blue), fSmall);
+        drawText(ctx, 'CP1: 45,180 pairs · 0 pad', metaX, metaY + 16, rgba(C.amber), fSmall);
+        drawText(ctx, stacked ? 'fragment_indices reuse' : 'fragment_indices shares prefix', metaX, metaY + 32, rgba(C.green), fSmall);
+      } else {
+        band(0.0, 0.50, C.blue, 0.45);
+        band(0.50, 1.0, C.red, 0.48);
+        drawText(ctx, 'CP0: 25% causal (idle)', metaX, metaY, rgba(C.blue), fSmall);
+        drawText(ctx, 'CP1: 75% causal (heavy)', metaX, metaY + 16, rgba(C.red), fSmall);
+        drawText(ctx, stacked ? 'zigzag → high padding' : 'or zigzag splits → high padding', metaX, metaY + 32, rgba(C.dim), fSmall);
+      }
+
+      // Right / Bottom: CP=64 (512K) Inter-Node KV Sent per-NIC Max Reduction
+      const rx = stacked ? pad : (splitX + 12);
+      const rw = stacked ? (W - pad * 2) : (W - rx - pad);
+      const ry0 = stacked ? 158 : 36;
+      drawText(ctx, 'CP=64 (512K) Inter-Node KV Sent / NIC Max', rx, ry0, rgba(C.dim), fSmall);
+
+      const rows = [
+        { lbl: 'Direct All-Gather', val: '266.9K tok', pct: 1.00, col: C.red, hi: !isMsa2 },
+        { lbl: 'Varlen Mask Clip', val: '−68.7% vol', pct: 0.52, col: C.amber, hi: false },
+        { lbl: '2-Stage Node Coalesce', val: '51.4K (−80.8%)', pct: 0.24, col: C.blue, hi: false },
+        { lbl: '3-Stage Pre-Balance', val: '39.2K (−85.3%)', pct: 0.16, col: C.green, hi: isMsa2 }
+      ];
+      let ry = ry0 + 20;
+      const stepY = stacked ? 23 : 25;
+      rows.forEach((r) => {
+        drawText(ctx, r.lbl, rx, ry, rgba(r.hi ? C.bright : C.text), r.hi ? fBold : fSmall);
+        drawText(ctx, r.val, rx + rw, ry, rgba(r.hi ? r.col : C.dim), r.hi ? fBold : fSmall, 'right');
+        ry += 14;
+        drawBox(ctx, rx, ry, rw, 10, rgba(C.raise, 0.9), rgba(r.hi ? r.col : C.line, r.hi ? 0.9 : 0.7), 2);
+        const wFill = Math.max(10, (rw - 2) * r.pct);
+        drawBox(ctx, rx + 1, ry + 1, wFill, 8, rgba(r.col, r.hi ? 0.88 : 0.45), null, 2);
+        if (r.hi) {
+          drawDot(ctx, rx + 2 + wFill * u, ry + 5, 2.2, C.bright, 0.9, 2.5);
+        }
+        ry += stepY;
+      });
+
+      drawBox(ctx, rx, ry + 2, rw, 28, rgba(isMsa2 ? C.green : C.red, 0.10), rgba(isMsa2 ? C.green : C.red, 0.55), 3);
+      drawMidText(ctx, isMsa2
+        ? (stacked ? 'Idx exch ∥ Main proj · KV exch ∥ Idx' : 'Index exch ∥ Main proj · Main KV exch ∥ Indexer')
+        : (stacked ? 'Cannot overlap gather beyond 512K' : 'Cannot overlap all-gather beyond 512K context'),
+        rx + rw * 0.5, ry + 16, rgba(isMsa2 ? C.green : C.red), fSmall);
+    }
+
+    /* ── 1b. MSA2 2-Layer Lookahead Timeline ────────────────────────── */
+    _drawMsa2Lookahead(ctx, L, C, isLookahead) {
+      const W = L.W, H = L.H;
+      const lblW = L.compact ? 74 : 106;
+      const padR = 16;
+      const x0 = lblW + 10;
+      const trackW = Math.max(160, W - x0 - padR);
+      const topY = 44;
+      const laneH = 44;
+      const gap = 14;
+      const lanes = [
+        { name: L.compact ? 'Main' : 'Main Stream', y: topY },
+        { name: L.compact ? 'Aux' : 'Aux Stream', y: topY + laneH + gap },
+        { name: L.compact ? 'Copy H2D' : 'Copy Engine', y: topY + (laneH + gap) * 2 }
+      ];
+      const fSmall = '400 ' + (L.compact ? 9.5 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 10.5) + 'px ' + C.mono;
+
+      // lane beds & labels
+      lanes.forEach((ln) => {
+        drawBox(ctx, x0, ln.y, trackW, laneH, rgba(C.raise, 0.55), rgba(C.line, 0.75), 3);
+        drawMidText(ctx, ln.name, x0 - 8, ln.y + laneH * 0.5, rgba(C.dim), fSmall, 'right');
+      });
+
+      const cycle = (this._t % 5600) / 5600;
+      const sweepX = x0 + cycle * trackW;
+
+      const block = (laneIdx, u0, u1, label, col, hi, dashed) => {
+        const bx = x0 + u0 * trackW;
+        const bw = Math.max(12, (u1 - u0) * trackW - 2);
+        const by = lanes[laneIdx].y + 6;
+        const bh = laneH - 12;
+        const active = sweepX >= bx && sweepX <= bx + bw;
+        const fillA = hi ? (active ? 0.34 : 0.22) : (active ? 0.24 : 0.14);
+        drawBox(ctx, bx, by, bw, bh, rgba(col, fillA), rgba(col, active ? 0.95 : 0.7), 3, dashed);
+        if (bw > 34) {
+          drawMidText(ctx, label, bx + bw * 0.5, by + bh * 0.5, rgba(active ? C.bright : C.text), hi ? fBold : fSmall);
+        }
+        return { x: bx, y: by, w: bw, h: bh };
+      };
+
+      if (isLookahead) {
+        // Layer headers
+        const layers = [
+          { u0: 0.01, u1: 0.33, t: 'Layer n−2' },
+          { u0: 0.34, u1: 0.66, t: 'Layer n−1' },
+          { u0: 0.67, u1: 0.99, t: 'Layer n' }
+        ];
+        layers.forEach((ly) => {
+          const lx = x0 + ly.u0 * trackW;
+          const lw = (ly.u1 - ly.u0) * trackW;
+          ctx.fillStyle = rgba(C.line, 0.9);
+          ctx.fillRect(lx, topY - 12, lw - 2, 1);
+          drawMidText(ctx, ly.t, lx + lw * 0.5, topY - 21, rgba(C.dim), fSmall);
+        });
+
+        // Main stream: continuous Attn + MegaMoE with zero idle bubbles
+        block(0, 0.01, 0.13, 'Attn n−2', C.blue, false);
+        block(0, 0.14, 0.33, 'MegaMoE n−2', C.purple, false);
+        block(0, 0.34, 0.46, 'Attn n−1', C.blue, false);
+        block(0, 0.47, 0.66, 'MegaMoE n−1', C.purple, false);
+        const attnN = block(0, 0.67, 0.79, 'Attn n', C.green, true);
+        block(0, 0.80, 0.99, 'MegaMoE n', C.purple, false);
+
+        // Aux stream: Shared Expert + Lookahead Indexer overlapped with MoE EP
+        block(1, 0.14, 0.25, L.compact ? 'Shared' : 'Shared Exp', C.dim, false);
+        const idxN = block(1, 0.255, 0.33, 'Idx n', C.amber, true);
+        block(1, 0.47, 0.58, L.compact ? 'Shared' : 'Shared Exp', C.dim, false);
+        block(1, 0.585, 0.66, 'Idx n+1', C.amber, false);
+        block(1, 0.80, 0.91, L.compact ? 'Shared' : 'Shared Exp', C.dim, false);
+        block(1, 0.915, 0.99, 'Idx n+2', C.amber, false);
+
+        // Copy engine: async KV prefetch from Host/SSD
+        block(2, 0.01, 0.33, 'KV Transfer n−1', C.dim, false);
+        const kvN = block(2, 0.34, 0.66, 'KV Transfer n (4KB SSD pages)', C.green, true);
+        block(2, 0.67, 0.99, 'KV Transfer n+1', C.dim, false);
+
+        // Dependency arrows: Idx n -> KV Transfer n -> Attn n
+        const p1x = idxN.x + idxN.w * 0.5, p1y = idxN.y + idxN.h;
+        const p2x = kvN.x + 8, p2y = kvN.y;
+        ctx.strokeStyle = rgba(C.amber, 0.88);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.bezierCurveTo(p1x, p1y + 12, p2x, p2y - 12, p2x, p2y);
+        ctx.stroke();
+        drawArrowHead(ctx, p2x, p2y, Math.PI * 0.5, 5, rgba(C.amber, 0.95));
+
+        const p3x = kvN.x + kvN.w - 6, p3y = kvN.y;
+        const p4x = attnN.x + 10, p4y = attnN.y + attnN.h;
+        ctx.strokeStyle = rgba(C.green, 0.9);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(p3x, p3y);
+        ctx.bezierCurveTo(p3x + 16, p3y - 26, p4x - 14, p4y + 26, p4x, p4y);
+        ctx.stroke();
+        drawArrowHead(ctx, p4x, p4y, -Math.PI * 0.5, 5, rgba(C.green, 0.95));
+
+        // Animated pulse dot along dependency chain
+        const u = (this._t % 2400) / 2400;
+        if (u < 0.5) {
+          const s = ease(u * 2);
+          drawDot(ctx, p1x + (p2x - p1x) * s, p1y + (p2y - p1y) * s, 2.5, C.amber, 0.95, 3);
+        } else {
+          const s = ease((u - 0.5) * 2);
+          drawDot(ctx, p3x + (p4x - p3x) * s, p3y + (p4y - p3y) * s, 2.5, C.green, 0.95, 3);
+        }
+
+        drawMidText(ctx, '0ms exposed KV stall — prefetch hidden inside Layer n−1', x0 + trackW * 0.5, H - 18, rgba(C.green, 0.92), fSmall);
+      } else {
+        // Naive mode: Idx n -> stall waiting for KV Transfer n -> Attn n -> MegaMoE n
+        drawMidText(ctx, 'Single Layer n (Critical Path Exposed)', x0 + trackW * 0.5, topY - 20, rgba(C.red, 0.9), fSmall);
+        const idxN = block(0, 0.02, 0.14, 'Idx n', C.amber, true);
+        const stallX = x0 + 0.15 * trackW;
+        const stallW = 0.37 * trackW - 2;
+        const stallY = lanes[0].y + 6;
+        const stallH = laneH - 12;
+        drawBox(ctx, stallX, stallY, stallW, stallH, rgba(C.red, 0.14), rgba(C.red, 0.75), 3, [4, 3]);
+        drawMidText(ctx, L.compact ? 'IDLE STALL' : 'EXPOSED LATENCY (GPU IDLE)', stallX + stallW * 0.5, stallY + stallH * 0.5, rgba(C.red, 0.95), fBold);
+
+        const attnN = block(0, 0.53, 0.69, 'Attn n', C.blue, true);
+        block(0, 0.70, 0.97, 'MegaMoE n', C.purple, false);
+        block(1, 0.70, 0.87, L.compact ? 'Shared' : 'Shared Exp', C.dim, false);
+        const kvN = block(2, 0.15, 0.52, 'KV Transfer n (blocking H2D / SSD)', C.red, true);
+
+        ctx.strokeStyle = rgba(C.red, 0.8);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(idxN.x + idxN.w * 0.5, idxN.y + idxN.h);
+        ctx.lineTo(kvN.x + 8, kvN.y);
+        ctx.moveTo(kvN.x + kvN.w - 4, kvN.y);
+        ctx.lineTo(attnN.x + 8, attnN.y + attnN.h);
+        ctx.stroke();
+        drawArrowHead(ctx, attnN.x + 8, attnN.y + attnN.h, -Math.PI * 0.5, 5, rgba(C.red, 0.9));
+
+        drawMidText(ctx, 'Main stream stalls per layer waiting for index & KV fetch', x0 + trackW * 0.5, H - 18, rgba(C.red, 0.9), fSmall);
+      }
+
+      // Sweep cursor
+      ctx.strokeStyle = rgba(C.bright, 0.25);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sweepX, topY - 6);
+      ctx.lineTo(sweepX, lanes[2].y + laneH + 4);
+      ctx.stroke();
+    }
+
+    /* ── 1c. MFlashKV GPU-Driven RDMA–NVMe Async I/O Timeline ───────── */
+    _drawMflashkv(ctx, L, C) {
+      const W = L.W, H = L.H;
+      const lblW = L.compact ? 44 : 102;
+      const x0 = lblW + 10;
+      const trackW = Math.max(160, W - x0 - 14);
+      const topY = 38;
+      const laneH = 38;
+      const gap = 10;
+      const lanes = [
+        { name: L.compact ? 'GPU' : 'Serving GPU', y: topY },
+        { name: L.compact ? 'RDMA' : 'RDMA NICs', y: topY + laneH + gap },
+        { name: L.compact ? 'NVMe' : 'NVMe SQ/CQ', y: topY + (laneH + gap) * 2 },
+        { name: L.compact ? 'SSDs' : 'NVMe SSDs', y: topY + (laneH + gap) * 3 }
+      ];
+      const fSmall = '400 ' + (L.compact ? 8.8 : 10.2) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const cycle = (this._t % 5400) / 5400;
+      const sweepX = x0 + cycle * trackW;
+
+      lanes.forEach((ln) => {
+        drawBox(ctx, x0, ln.y, trackW, laneH, rgba(C.raise, 0.55), rgba(C.line, 0.72), 3);
+        drawMidText(ctx, ln.name, x0 - 7, ln.y + laneH * 0.5, rgba(C.dim), fSmall, 'right');
+      });
+
+      const blk = (li, u0, u1, lbl, col, hi, dashed) => {
+        const bx = x0 + u0 * trackW;
+        const bw = Math.max(12, (u1 - u0) * trackW - 2);
+        const by = lanes[li].y + 5;
+        const bh = laneH - 10;
+        const act = sweepX >= bx && sweepX <= bx + bw;
+        drawBox(ctx, bx, by, bw, bh, rgba(col, hi ? (act ? 0.34 : 0.22) : (act ? 0.24 : 0.13)), rgba(col, act ? 0.96 : 0.72), 3, dashed);
+        if (bw > 22) drawMidText(ctx, lbl, bx + bw * 0.5, by + bh * 0.5, rgba(act ? C.bright : C.text), hi ? fBold : fSmall);
+        return { x: bx, y: by, w: bw, h: bh };
+      };
+
+      const hdrX = L.compact ? W * 0.5 : (x0 + trackW * 0.5);
+
+      if (this.mode === 'mflashkv') {
+        drawMidText(ctx, L.compact
+          ? 'MFlashKV: Split issue / finish (0 Remote CPU)'
+          : 'MFlashKV: GPU-Driven Split issue / finish (Zero Remote CPU · No Resident Poller)',
+          hdrX, 19, rgba(C.green, 0.95), fSmall);
+
+        // GPU lane: Planner -> issue -> Layer ℓ-1 Compute -> finish -> Attn ℓ
+        blk(0, 0.01, 0.13, L.compact ? 'Plan' : 'Planner', C.purple, false);
+        const iss = blk(0, 0.14, 0.24, L.compact ? 'iss' : 'issue', C.amber, true);
+        blk(0, 0.25, 0.67, L.compact ? 'Layer ℓ−1 (free)' : 'Layer ℓ−1 Attn + MoE (GPU free, no poller)', C.blue, false);
+        const fin = blk(0, 0.68, 0.81, L.compact ? 'fin' : 'finish', C.green, true);
+        blk(0, 0.82, 0.99, L.compact ? 'Attn ℓ' : 'Attn ℓ (ready)', C.green, true);
+
+        // RDMA lane
+        const r1 = blk(1, 0.15, 0.32, L.compact ? 'SQE+DB' : 'SQEs + DB', C.amber, false);
+        const r2 = blk(1, 0.64, 0.82, L.compact ? 'CQ+KV' : 'CQEs + 4KB KV', C.green, true);
+
+        // NVMe SQ/CQ/Staging lane
+        blk(2, 0.24, 0.38, L.compact ? 'SQ' : 'SQ tail', C.amber, false);
+        blk(2, 0.53, 0.70, L.compact ? 'Stage' : 'Staging + CQE', C.purple, false);
+
+        // SSD lane
+        const ssd = blk(3, 0.28, 0.66, L.compact ? '4 KiB SSD reads' : 'NVMe SSDs read 4 KiB pages autonomously', C.purple, true);
+
+        // Connecting edges
+        ctx.strokeStyle = rgba(C.amber, 0.82);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(iss.x + iss.w * 0.5, iss.y + iss.h);
+        ctx.lineTo(r1.x + r1.w * 0.4, r1.y);
+        ctx.moveTo(r1.x + r1.w * 0.7, r1.y + r1.h);
+        ctx.lineTo(ssd.x + 8, ssd.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = rgba(C.green, 0.88);
+        ctx.beginPath();
+        ctx.moveTo(ssd.x + ssd.w - 8, ssd.y);
+        ctx.lineTo(r2.x + r2.w * 0.3, r2.y + r2.h);
+        ctx.moveTo(r2.x + r2.w * 0.6, r2.y);
+        ctx.lineTo(fin.x + fin.w * 0.5, fin.y + fin.h);
+        ctx.stroke();
+        drawArrowHead(ctx, fin.x + fin.w * 0.5, fin.y + fin.h, -Math.PI * 0.5, 4.5, rgba(C.green));
+
+        drawMidText(ctx, L.compact
+          ? '0.8% stall · 0 remote CPU · Graph replayable'
+          : '0.8% read stall · remote CPU bypassed · CUDA Graph / ACL Graph replayable',
+          hdrX, H - 15, rgba(C.green, 0.92), fSmall);
+      } else {
+        drawMidText(ctx, L.compact
+          ? 'Janus (d=1): 2nd Pass + Fix-Up Stall'
+          : 'Janus (Speculative d=1): 2nd Indexer Pass + Critical-Path Fix-Up Reads',
+          hdrX, 19, rgba(C.red, 0.92), fSmall);
+
+        blk(0, 0.01, 0.13, L.compact ? 'Spec' : 'Spec Idx', C.amber, false);
+        blk(0, 0.14, 0.39, L.compact ? 'Layer ℓ−1' : 'Layer ℓ−1 Compute', C.blue, false);
+        blk(0, 0.40, 0.52, L.compact ? 'Exact' : 'Exact Idx', C.amber, true);
+        const st = blk(0, 0.53, 0.81, L.compact ? 'STALL 23%' : 'MISS FIX-UP STALL (23.4% decode)', C.red, true, [4, 3]);
+        blk(0, 0.82, 0.99, 'Attn ℓ', C.blue, false);
+
+        blk(1, 0.14, 0.37, L.compact ? 'Prefetch' : 'Prefetch (misses 12–54%)', C.dim, false);
+        blk(1, 0.53, 0.81, L.compact ? 'Fix-Up' : 'Sync Fix-Up Reads (blocking)', C.red, true);
+        blk(2, 0.16, 0.38, L.compact ? 'CPU' : 'CPU relay', C.dim, false);
+        blk(2, 0.55, 0.78, L.compact ? 'CPU+Q' : 'CPU relay + miss Q', C.red, false);
+        blk(3, 0.19, 0.37, L.compact ? 'SSD' : 'SSD prefetch', C.dim, false);
+        const s2 = blk(3, 0.55, 0.79, L.compact ? 'Miss 4K' : 'Missed 4 KiB reads', C.red, true);
+
+        ctx.strokeStyle = rgba(C.red, 0.82);
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(s2.x + s2.w - 6, s2.y);
+        ctx.lineTo(st.x + st.w - 6, st.y + st.h);
+        ctx.stroke();
+
+        drawMidText(ctx, L.compact
+          ? '23.4% stall · 1.5–1.8× slower vs MFlashKV'
+          : '23.4% read stall · 1.5–1.8× lower throughput & +48–52% higher TPOT vs MFlashKV',
+          hdrX, H - 15, rgba(C.red, 0.92), fSmall);
+      }
+
+      ctx.strokeStyle = rgba(C.bright, 0.24);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(sweepX, topY - 4);
+      ctx.lineTo(sweepX, lanes[3].y + laneH + 4);
+      ctx.stroke();
+    }
+
+    /* ── 2. FlexPrefill Context-Aware Sparsity Matrix ───────────────── */
+    _drawFlexPrefill(ctx, L, C) {
+      const W = L.W, H = L.H;
+      const pad = 18;
+      const matSize = Math.min(L.compact ? 176 : 204, H - 56);
+      const mx = pad + 18;
+      const my = Math.round((H - matSize) * 0.5) + 4;
+      this._fpBox = { x: mx, y: my, s: matSize };
+
+      const scores = this.mode === 'vs' ? FP_SCORES.vs : FP_SCORES.bs;
+      const gamma = Number(this.param) || 0.90;
+      const cell = matSize / FP_N;
+      const activeRow = this.hoverRow >= 0
+        ? this.hoverRow
+        : Math.floor(((this._t % 6400) / 6400) * FP_N);
+      const fSmall = '400 ' + (L.compact ? 9.5 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 10 : 11) + 'px ' + C.mono;
+
+      drawMidText(ctx, 'Key / Value Blocks (j ≤ i)', mx + matSize * 0.5, my - 13, rgba(C.dim), fSmall);
+      drawMidText(ctx, 'Q', mx - 12, my + matSize * 0.5, rgba(C.dim), fSmall);
+
+      let rowSelCount = 0;
+      for (let r = 0; r < FP_N; r++) {
+        const { mask, count } = fpSelectedRow(scores, r, gamma);
+        if (r === activeRow) rowSelCount = count;
+        for (let c = 0; c < FP_N; c++) {
+          const x = mx + c * cell;
+          const y = my + r * cell;
+          if (c > r) {
+            ctx.fillStyle = rgba(C.line, 0.16);
+            ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            continue;
+          }
+          const on = mask[c] === 1;
+          const isCur = r === activeRow;
+          if (on) {
+            const col = this.mode === 'vs' ? (c === 0 || r - c <= 1 ? C.blue : C.green) : C.amber;
+            const alpha = isCur ? 0.92 : (0.34 + Math.min(0.42, scores[r][c] * 1.4));
+            ctx.fillStyle = rgba(col, alpha);
+          } else {
+            ctx.fillStyle = rgba(C.raise, isCur ? 0.9 : 0.65);
+          }
+          ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+        }
+      }
+
+      // Highlight active query row
+      ctx.strokeStyle = rgba(C.bright, 0.72);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(mx + 0.5, my + activeRow * cell + 0.5, (activeRow + 1) * cell - 1, cell - 1);
+
+      // Right info panel (JSD switch + dynamic budget bar)
+      const rx = mx + matSize + (L.compact ? 16 : 28);
+      const rw = Math.max(120, W - rx - 18);
+      let ry = my + 4;
+
+      drawText(ctx, '1. Pattern Determination', rx, ry, rgba(C.dim), fSmall);
+      ry += 18;
+      const isVS = this.mode === 'vs';
+      drawBox(ctx, rx, ry, rw, 40, rgba(isVS ? C.blue : C.amber, 0.13), rgba(isVS ? C.blue : C.amber, 0.65), 4);
+      drawText(ctx, isVS ? 'Vertical-Slash Pattern' : 'Block-Sparse Pattern', rx + 10, ry + 7, rgba(C.bright), fBold);
+      drawText(ctx, isVS ? 'JSD = 0.04 < τ (0.10) → fast VS index' : 'JSD = 0.18 ≥ τ (0.10) → query-specific', rx + 10, ry + 23, rgba(C.dim), fSmall);
+      ry += 56;
+
+      drawText(ctx, '2. Cumulative Budget (Row q' + activeRow + ')', rx, ry, rgba(C.dim), fSmall);
+      ry += 18;
+      const barH = 14;
+      const ratio = rowSelCount / (activeRow + 1);
+      drawBox(ctx, rx, ry, rw, barH, rgba(C.raise, 0.9), rgba(C.line), 3);
+      drawBox(ctx, rx + 1, ry + 1, Math.max(6, (rw - 2) * ratio), barH - 2, rgba(isVS ? C.green : C.amber, 0.8), null, 2);
+      ry += 22;
+      drawText(ctx, rowSelCount + ' / ' + (activeRow + 1) + ' blocks kept  (' + Math.round((1 - ratio) * 100) + '% skipped)', rx, ry, rgba(C.text), fSmall);
+      ry += 26;
+
+      drawText(ctx, '3. Threshold γ = ' + gamma.toFixed(2), rx, ry, rgba(C.dim), fSmall);
+      ry += 16;
+      drawText(ctx, 'Hover matrix rows to inspect per-query', rx, ry, rgba(C.faint), fSmall);
+      ry += 14;
+      drawText(ctx, 'block selection under adaptive budgets.', rx, ry, rgba(C.faint), fSmall);
+    }
+
+    /* ── 3. RLA Prediction–Correction State Dynamics ────────────────── */
+    _drawRla(ctx, L, C) {
+      const W = L.W, H = L.H;
+      const isRla = this.mode === 'rla';
+      const fSmall = '400 ' + (L.compact ? 9.5 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 10 : 11) + 'px ' + C.mono;
+
+      // Left side: State diagram; Right side: Recall fidelity / residual curve
+      const splitX = L.compact ? Math.round(W * 0.52) : Math.round(W * 0.50);
+      const px = 16, pw = splitX - 24;
+
+      drawText(ctx, isRla ? 'Dual-State Residual Update (RLA/RDN)' : 'Single-Token Update (Base Linear Attn)', px, 16, rgba(C.dim), fSmall);
+
+      const boxH = 34;
+      const inY = H - 56;
+      const baseY = 92;
+      const resY = 148;
+      const outY = 38;
+
+      const bw = Math.min(148, pw * 0.52);
+      const bx = px + 6;
+      const rw = Math.min(150, pw * 0.46);
+      const rx = px + pw - rw;
+
+      // Input token box
+      drawBox(ctx, bx, inY, bw, 30, rgba(C.raise, 0.9), rgba(C.line), 3);
+      drawMidText(ctx, 'token (q_t, k_t, v_t)', bx + bw * 0.5, inY + 15, rgba(C.text), fSmall);
+
+      // Base state S_t
+      drawBox(ctx, bx, baseY, bw, boxH, rgba(C.blue, 0.16), rgba(C.blue, 0.8), 4);
+      drawMidText(ctx, 'Base State S_t (α, β)', bx + bw * 0.5, baseY + boxH * 0.5, rgba(C.bright), fBold);
+
+      // Output merge
+      drawBox(ctx, bx, outY, bw + (isRla ? 36 : 0), 30, rgba(C.green, isRla ? 0.18 : 0.10), rgba(C.green, isRla ? 0.85 : 0.45), 4);
+      drawMidText(ctx, isRla ? 'o_t = S_t q_t + R_t q_t' : 'o_t = S_t q_t', bx + (bw + (isRla ? 36 : 0)) * 0.5, outY + 15, rgba(C.bright), fSmall);
+
+      // Residual state R_t (dimmed in base mode)
+      const rCol = isRla ? C.purple : C.faint;
+      drawBox(ctx, rx, resY, rw, 44, rgba(rCol, isRla ? 0.18 : 0.05), rgba(rCol, isRla ? 0.88 : 0.35), 4, isRla ? null : [4, 3]);
+      drawMidText(ctx, 'Residual State R_t', rx + rw * 0.5, resY + 15, rgba(isRla ? C.bright : C.faint), fBold);
+      drawMidText(ctx, isRla ? 'clip(v−Sᵀk) · gate γ' : '(inactive in base)', rx + rw * 0.5, resY + 31, rgba(isRla ? C.purple : C.faint), fSmall);
+
+      // Wires + pulse packets
+      const u = (this._t % 2200) / 2200;
+      ctx.strokeStyle = rgba(C.blue, 0.75);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw * 0.5, inY);
+      ctx.lineTo(bx + bw * 0.5, baseY + boxH);
+      ctx.moveTo(bx + bw * 0.5, baseY);
+      ctx.lineTo(bx + bw * 0.5, outY + 30);
+      ctx.stroke();
+      drawDot(ctx, bx + bw * 0.5, inY - (inY - (baseY + boxH)) * u, 2.4, C.blue, 0.95, 3);
+
+      // Residual dashed arrow path
+      ctx.strokeStyle = rgba(rCol, isRla ? 0.9 : 0.28);
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = isRla ? 1.5 : 1;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw, baseY + boxH * 0.75);
+      ctx.lineTo(rx + rw * 0.5, baseY + boxH * 0.75);
+      ctx.lineTo(rx + rw * 0.5, resY);
+      ctx.moveTo(rx + rw * 0.5, resY);
+      ctx.lineTo(rx + rw * 0.5, outY + 15);
+      ctx.lineTo(bx + bw + (isRla ? 36 : 0), outY + 15);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (isRla) {
+        const py = resY - (resY - (outY + 15)) * u;
+        drawDot(ctx, rx + rw * 0.5, py, 2.6, C.purple, 0.98, 4);
+      }
+
+      // Right plot: Recall fidelity vs sequence length
+      const gx = splitX + 18;
+      const gw = W - gx - 18;
+      const gy = 44;
+      const gh = H - 84;
+
+      drawText(ctx, 'Long-Range Recall Signal', gx, 16, rgba(C.dim), fSmall);
+      ctx.fillStyle = rgba(C.line, 0.55);
+      for (let i = 1; i <= 3; i++) ctx.fillRect(gx, gy + gh * i * 0.25, gw, 1);
+      ctx.fillStyle = rgba(C['line-hi'], 0.85);
+      ctx.fillRect(gx, gy, 1, gh);
+      ctx.fillRect(gx, gy + gh, gw, 1);
+      drawText(ctx, 'context step t →', gx + gw, gy + gh + 8, rgba(C.faint), fSmall, 'right');
+
+      const prog = 0.25 + 0.75 * ((this._t % 4200) / 4200);
+      const pts = 56;
+      const maxI = Math.max(2, Math.floor(prog * pts));
+
+      // Base curve (decays faster due to single-token bottleneck)
+      ctx.beginPath();
+      for (let i = 0; i <= maxI; i++) {
+        const s = i / pts;
+        const val = 0.88 * Math.exp(-s * 1.45) + 0.10 + 0.03 * Math.sin(s * 14);
+        const x = gx + s * gw;
+        const y = gy + gh * (1 - val);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      drawGlowStroke(ctx, isRla ? C.dim : C.amber, isRla ? 0.55 : 0.92, isRla ? 1.2 : 1.7, isRla ? 0 : 2.5, true);
+
+      // RLA curve (maintains higher recall via auxiliary residual correction)
+      if (isRla) {
+        ctx.beginPath();
+        for (let i = 0; i <= maxI; i++) {
+          const s = i / pts;
+          const val = 0.30 * Math.exp(-s * 0.9) + 0.64 + 0.025 * Math.sin(s * 11);
+          const x = gx + s * gw;
+          const y = gy + gh * (1 - val);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        drawGlowStroke(ctx, C.green, 0.95, 1.8, 3, true);
+        const lastS = maxI / pts;
+        const lastY = gy + gh * (1 - (0.30 * Math.exp(-lastS * 0.9) + 0.64 + 0.025 * Math.sin(lastS * 11)));
+        drawDot(ctx, gx + lastS * gw, lastY, 2.8, C.green, 1, 4);
+      }
+      // Legend
+      drawText(ctx, 'RLA / RDN', gx + gw - 4, gy + 6, rgba(isRla ? C.green : C.faint), fSmall, 'right');
+      drawText(ctx, 'Base Linear', gx + gw - 4, gy + 21, rgba(isRla ? C.dim : C.amber), fSmall, 'right');
+    }
+
+    /* ── 4. MiniMax-M4 Serving Stack & Scale-Out RL Flow ─────────────── */
+    _drawM4(ctx, L, C) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 9.5 : 11) + 'px ' + C.mono;
+      const u = (this._t % 2800) / 2800;
+
+      if (this.mode === 'serving') {
+        drawMidText(ctx, 'M4 Long-Context Serving: SSD Offload via MFlashKV + MSA2 Lookahead', W * 0.5, 22, rgba(C.dim), fSmall);
+        const stages = [
+          { t: 'SSD / NVMe', s: '1M KV · 4KB FP8', c: C.purple },
+          { t: 'MFlashKV I/O', s: 'GPU-driven async', c: C.amber },
+          { t: 'HBM Buffer', s: 'k=128 · 2048 tok', c: C.blue },
+          { t: 'MSA2 + MoE', s: '66B / 2.74T', c: C.green }
+        ];
+        const pad = 16;
+        const gap = L.compact ? 12 : 22;
+        const nw = (W - pad * 2 - gap * (stages.length - 1)) / stages.length;
+        const nh = 74;
+        const ny = 64;
+
+        stages.forEach((st, i) => {
+          const nx = pad + i * (nw + gap);
+          drawBox(ctx, nx, ny, nw, nh, rgba(st.c, 0.14), rgba(st.c, 0.78), 5);
+          drawMidText(ctx, st.t, nx + nw * 0.5, ny + 26, rgba(C.bright), fBold);
+          drawMidText(ctx, st.s, nx + nw * 0.5, ny + 48, rgba(C.dim), fSmall);
+
+          if (i < stages.length - 1) {
+            const x1 = nx + nw + 2;
+            const x2 = nx + nw + gap - 2;
+            const ym = ny + nh * 0.5;
+            ctx.strokeStyle = rgba(C['line-hi'], 0.9);
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(x1, ym); ctx.lineTo(x2, ym); ctx.stroke();
+            drawArrowHead(ctx, x2, ym, 0, 5, rgba(st.c, 0.95));
+            const p = (u + i * 0.22) % 1;
+            drawDot(ctx, x1 + (x2 - x1) * p, ym, 2.6, st.c, 0.95, 3);
+          }
+        });
+
+        // Bottom throughput callout strip (Ascend 950DT vs GB300 peers)
+        const by = ny + nh + 24;
+        const bh = H - by - 18;
+        drawBox(ctx, pad, by, W - pad * 2, bh, rgba(C.raise, 0.8), rgba(C.line), 4);
+        drawText(ctx, 'Ascend 950DT (0.5× HBM Cap / BW vs GB300)', pad + 12, by + 10, rgba(C.dim), fSmall);
+        drawText(ctx, '1,589 tps/chip @ 100 tps/user', W - pad - 12, by + 10, rgba(C.green), fBold, 'right');
+
+        const bx = pad + 12, bw = W - pad * 2 - 24, barY = by + 32;
+        drawBox(ctx, bx, barY, bw, 10, rgba(C.bg, 0.9), rgba(C.line), 2);
+        const pulseW = bw * (0.86 + 0.03 * Math.sin(u * TAU));
+        drawBox(ctx, bx + 1, barY + 1, pulseW, 8, rgba(C.green, 0.82), null, 2);
+        drawText(ctx, '4× smaller KV footprint + SSD offloading unlocks high concurrency on domestic silicon', bx, barY + 18, rgba(C.faint), fSmall);
+      } else {
+        drawMidText(ctx, 'Scale-Out → Scale-In: 28 Domain RL Experts → MOPD Consolidation', W * 0.5, 22, rgba(C.dim), fSmall);
+        const pad = 16;
+        const leftW = L.compact ? 74 : 98;
+        const midW = L.compact ? 102 : 140;
+        const rightW = L.compact ? 94 : 132;
+        const col1 = pad;
+        const col2 = pad + leftW + (L.compact ? 22 : 42);
+        const col3 = W - pad - rightW;
+        const mopdX = col2 + midW + (col3 - (col2 + midW)) * 0.5 - 32;
+
+        // M4 Base
+        drawBox(ctx, col1, 78, leftW, 92, rgba(C.blue, 0.14), rgba(C.blue, 0.8), 4);
+        drawMidText(ctx, 'M4 Base', col1 + leftW * 0.5, 112, rgba(C.bright), fBold);
+        drawMidText(ctx, '+ SFT Cold', col1 + leftW * 0.5, 134, rgba(C.dim), fSmall);
+
+        // Domain experts
+        const domains = ['Code & SWE', 'Reasoning', 'Design', 'Computer Use', 'Agent (28×)'];
+        const topD = 46;
+        const stepD = 36;
+        domains.forEach((d, i) => {
+          const dy = topD + i * stepD;
+          drawBox(ctx, col2, dy, midW, 26, rgba(C.purple, 0.14), rgba(C.purple, 0.72), 3);
+          drawMidText(ctx, d, col2 + midW * 0.5, dy + 13, rgba(C.text), fSmall);
+
+          // Fan-out curve
+          ctx.strokeStyle = rgba(C.blue, 0.5);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(col1 + leftW, 124);
+          ctx.bezierCurveTo(col1 + leftW + 18, 124, col2 - 18, dy + 13, col2, dy + 13);
+          ctx.stroke();
+
+          // Fan-in to MOPD
+          ctx.strokeStyle = rgba(C.amber, 0.65);
+          ctx.beginPath();
+          ctx.moveTo(col2 + midW, dy + 13);
+          ctx.bezierCurveTo(col2 + midW + 18, dy + 13, mopdX - 16, 124, mopdX, 124);
+          ctx.stroke();
+
+          const p = (u + i * 0.18) % 1;
+          drawDot(ctx, col2 + midW + (mopdX - col2 - midW) * p, (dy + 13) * (1 - p) + 124 * p, 2.2, C.amber, 0.9, 2.5);
+        });
+
+        // MOPD badge
+        drawBox(ctx, mopdX, 92, 64, 64, rgba(C.amber, 0.18), rgba(C.amber, 0.85), 4);
+        drawMidText(ctx, 'MOPD', mopdX + 32, 116, rgba(C.bright), fBold);
+        drawMidText(ctx, 'On-Policy', mopdX + 32, 134, rgba(C.amber), fSmall);
+
+        // Arrow to unified M4
+        ctx.strokeStyle = rgba(C.green, 0.9);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(mopdX + 64, 124); ctx.lineTo(col3 - 4, 124); ctx.stroke();
+        drawArrowHead(ctx, col3 - 2, 124, 0, 5.5, rgba(C.green));
+
+        // Unified M4
+        drawBox(ctx, col3, 74, rightW, 100, rgba(C.green, 0.18), rgba(C.green, 0.9), 5);
+        drawMidText(ctx, 'MiniMax-M4', col3 + rightW * 0.5, 108, rgba(C.bright), fBold);
+        drawMidText(ctx, 'Unified Frontier', col3 + rightW * 0.5, 128, rgba(C.green), fSmall);
+        drawMidText(ctx, 'Coding & Agent', col3 + rightW * 0.5, 146, rgba(C.dim), fSmall);
+      }
+    }
+
+    /* ── 5. Ring Sliding Window & StreamingLLM CP Simulator ─────────── */
+    _drawRingSwa(ctx, L, C) {
+      const W = L.W, H = L.H;
+      const fSmall = '400 ' + (L.compact ? 9.5 : 10.5) + 'px ' + C.mono;
+      const fBold = '500 ' + (L.compact ? 10 : 11) + 'px ' + C.mono;
+      const isStream = this.mode === 'stream';
+      const round = this.param >= 0 ? this.param : Math.floor(((this._t % 4800) / 4800) * 3);
+      const frac = this.param >= 0 ? 0.5 : ((this._t % 1600) / 1600);
+      const cols = [C.red, C.green, C.blue, C.amber];
+
+      // Left: 4 GPU ranks passing KV shards downward in a ring
+      const rx = 20;
+      const rw = L.compact ? 96 : 124;
+      const rh = 34;
+      const rGap = 14;
+      const startY = 44;
+      drawText(ctx, 'CP Ranks (round r=' + round + ')', rx, 18, rgba(C.dim), fSmall);
+
+      for (let i = 0; i < 4; i++) {
+        const y = startY + i * (rh + rGap);
+        const heldKv = i - round;
+        const active = heldKv >= 0;
+        drawBox(ctx, rx, y, rw, rh, rgba(cols[i], active ? 0.17 : 0.06), rgba(cols[i], active ? 0.85 : 0.35), 4);
+        drawText(ctx, 'rank ' + i, rx + 10, y + 6, rgba(C.bright), fBold);
+        const kvTxt = active ? 'holds kv' + heldKv : (isStream ? 'sink kv0' : 'idle');
+        drawText(ctx, kvTxt, rx + 10, y + 19, rgba(active ? cols[heldKv] : (isStream ? C.purple : C.faint)), fSmall);
+
+        // Send arc to next rank
+        if (i < 3) {
+          const ax = rx + rw + 6;
+          const y1 = y + rh * 0.5;
+          const y2 = y + rh + rGap + rh * 0.5;
+          ctx.strokeStyle = rgba(cols[i], round < 2 ? 0.78 : 0.3);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(ax, y1);
+          ctx.quadraticCurveTo(ax + 24, (y1 + y2) * 0.5, ax, y2);
+          ctx.stroke();
+          drawArrowHead(ctx, ax, y2, Math.PI * 0.72, 4.5, rgba(cols[i], 0.9));
+          if (round < 2) {
+            const py = y1 + (y2 - y1) * frac;
+            const px = ax + Math.sin(frac * Math.PI) * 12;
+            drawDot(ctx, px, py, 2.3, cols[i], 0.95, 2.5);
+          }
+        }
+      }
+
+      // Right: 4x4 distributed causal sliding-window mask grid
+      const gridSize = Math.min(184, H - 64);
+      const gx = Math.max(rx + rw + 48, W - gridSize - 26);
+      const gy = startY + 2;
+      const cell = gridSize / 4;
+
+      drawMidText(ctx, 'Distributed Block Mask (q_i × kv_j)', gx + gridSize * 0.5, 22, rgba(C.dim), fSmall);
+
+      for (let r = 0; r < 4; r++) {
+        drawMidText(ctx, 'q' + r, gx - 14, gy + r * cell + cell * 0.5, rgba(cols[r]), fSmall);
+        drawMidText(ctx, 'kv' + r, gx + r * cell + cell * 0.5, gy + gridSize + 13, rgba(cols[r]), fSmall);
+        for (let c = 0; c < 4; c++) {
+          const x = gx + c * cell;
+          const y = gy + r * cell;
+          const d = r - c;
+          const inWindow = d >= 0 && d <= 2;
+          const isSink = isStream && c === 0 && d > 2;
+          const isCurrent = (d === round) || (isStream && round === 2 && isSink);
+
+          drawBox(ctx, x + 2, y + 2, cell - 4, cell - 4,
+            rgba(C.raise, 0.55),
+            rgba(isCurrent ? C.bright : C.line, isCurrent ? 0.9 : 0.7), 3);
+
+          if (d === 0) {
+            // Diagonal causal SWA triangle
+            ctx.fillStyle = rgba(C.blue, isCurrent ? 0.55 : 0.24);
+            ctx.beginPath();
+            ctx.moveTo(x + 4, y + 4);
+            ctx.lineTo(x + 4, y + cell - 4);
+            ctx.lineTo(x + cell - 4, y + cell - 4);
+            ctx.closePath();
+            ctx.fill();
+            drawMidText(ctx, 'diag', x + cell * 0.5, y + cell * 0.65, rgba(isCurrent ? C.bright : C.dim), fSmall);
+          } else if (d === 1) {
+            // Full window overlap
+            ctx.fillStyle = rgba(C.green, isCurrent ? 0.45 : 0.20);
+            ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
+            drawMidText(ctx, 'full', x + cell * 0.5, y + cell * 0.5, rgba(isCurrent ? C.bright : C.dim), fSmall);
+          } else if (d === 2) {
+            // Upper-right trailing window corner
+            ctx.fillStyle = rgba(C.amber, isCurrent ? 0.5 : 0.22);
+            ctx.beginPath();
+            ctx.moveTo(x + 4, y + 4);
+            ctx.lineTo(x + cell - 4, y + 4);
+            ctx.lineTo(x + cell - 4, y + cell - 4);
+            ctx.closePath();
+            ctx.fill();
+            drawMidText(ctx, 'tail', x + cell * 0.58, y + cell * 0.36, rgba(isCurrent ? C.bright : C.dim), fSmall);
+          } else if (isSink) {
+            // StreamingLLM sink strip on col 0
+            ctx.fillStyle = rgba(C.purple, isCurrent ? 0.65 : 0.32);
+            ctx.fillRect(x + 4, y + 4, 10, cell - 8);
+            drawMidText(ctx, 'sink', x + cell * 0.6, y + cell * 0.5, rgba(C.purple), fSmall);
+          } else if (!inWindow && d > 0) {
+            drawMidText(ctx, 'skip', x + cell * 0.5, y + cell * 0.5, rgba(C.faint, 0.55), fSmall);
+          }
+        }
+      }
+    }
+  }
+
   /* ------------------------------------------------------------------ *
    * public surface
    * ------------------------------------------------------------------ */
@@ -1508,5 +3137,18 @@
       return inst;
     },
     _series: SERIES
+  };
+
+  global.PaperViz = {
+    mount(container, opts) {
+      if (!container || container.nodeType !== 1) {
+        throw new Error('PaperViz.mount: a DOM element is required');
+      }
+      const existing = PAPER_INSTANCES.get(container);
+      if (existing && !existing.destroyed) return existing;
+      const inst = new PaperDiag(container, opts || {});
+      PAPER_INSTANCES.set(container, inst);
+      return inst;
+    }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

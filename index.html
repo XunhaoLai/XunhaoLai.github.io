@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -41,7 +41,7 @@
 <link rel="stylesheet" href="/assets/css/terminal.css">
 <script>
 (function () {
-  // dark by default; a stored choice is applied before the first paint, so a reload never flashes
+  // dark & English by default; stored choices are applied before first paint to prevent FOUC
   var d = document.documentElement;
   d.className = 'js';
   try {
@@ -50,6 +50,11 @@
       d.setAttribute('data-theme', t);
       var m = document.querySelector('meta[name="theme-color"]');
       if (m) m.setAttribute('content', t === 'light' ? '#f4f6f9' : '#0f1116');
+    }
+    var l = localStorage.getItem('xh-lang');
+    if (l === 'zh' || l === 'en') {
+      d.setAttribute('data-lang', l);
+      d.setAttribute('lang', l === 'zh' ? 'zh-CN' : 'en');
     }
   } catch (e) { /* storage unavailable */ }
 })();
@@ -60,8 +65,8 @@
   .view-scroll { overflow: visible; }
   .view + .view { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); }
   /* controls that only work with script */
-  .cmdbar, .sb-menu, .sb-theme, .sb-spark, .sb-metric, .sb-host, .pane-foot,
-  .filters, .pager, .cp, .js-only, .viz-panel,
+  .cmdbar, .sb-menu, .sb-theme, .sb-lang, .sb-spark, .sb-metric, .sb-host, .pane-foot,
+  .filter-bar, .pager, .cp, .js-only, .viz-panel, .viz-card,
   .drawer-backdrop, .boot, #out { display: none !important; }
   /* the drawer needs script to open, so the explorer stays in the flow */
   @media (max-width: 860px) {
@@ -84,7 +89,8 @@
     <div class="sb-right">
       <canvas class="sb-spark" id="spark" width="144" height="36" aria-hidden="true"></canvas>
       <span class="sb-metric" id="sb-metric">render —</span>
-      <button class="sb-theme" id="theme-toggle" type="button" aria-label="Switch theme">theme: dark</button>
+      <button class="sb-theme sb-lang" id="lang-toggle" type="button" aria-label="lang: EN — switch to Chinese">lang: EN</button>
+      <button class="sb-theme" id="theme-toggle" type="button" aria-label="theme: dark — switch to light theme">theme: dark</button>
       <span class="sb-host">minimax · beijing</span>
       <span class="sb-clock" id="sb-clock">--:--</span>
     </div>
@@ -97,11 +103,14 @@
       <nav class="tree" id="tree" aria-label="Files">
         <a href="#about" data-open="about"><span class="dot"></span><span class="nm">about.md</span></a>
         <div class="grp">
-          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">7</span></a>
+          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">10</span></a>
           <div class="kids">
-            <a href="#paper-flexprefill" data-open="paper:flexprefill"><span class="dot"></span><span class="nm">flexprefill.md</span><span class="tag">ICLR</span></a>
-            <a href="#paper-rla" data-open="paper:rla"><span class="dot"></span><span class="nm">rla.md</span><span class="tag">EMNLP</span></a>
+            <a href="#paper-msa2" data-open="paper:msa2"><span class="dot"></span><span class="nm">msa2.md</span><span class="tag">arXiv</span></a>
+            <a href="#paper-mflashkv" data-open="paper:mflashkv"><span class="dot"></span><span class="nm">mflashkv.md</span><span class="tag">Report</span></a>
+            <a href="#paper-m4" data-open="paper:m4"><span class="dot"></span><span class="nm">m4.md</span><span class="tag">Report</span></a>
             <a href="#paper-msa" data-open="paper:msa"><span class="dot"></span><span class="nm">msa.md</span><span class="tag">arXiv</span></a>
+            <a href="#paper-rla" data-open="paper:rla"><span class="dot"></span><span class="nm">rla.md</span><span class="tag">EMNLP</span></a>
+            <a href="#paper-flexprefill" data-open="paper:flexprefill"><span class="dot"></span><span class="nm">flexprefill.md</span><span class="tag">ICLR</span></a>
             <a href="#paper-m2" data-open="paper:m2"><span class="dot"></span><span class="nm">m2.md</span><span class="tag">arXiv</span></a>
             <a href="#paper-pma" data-open="paper:pma"><span class="dot"></span><span class="nm">pma.md</span><span class="tag">NeurIPS</span></a>
             <a href="#paper-fira" data-open="paper:fira"><span class="dot"></span><span class="nm">fira.md</span><span class="tag">NeurIPS</span></a>
@@ -109,8 +118,10 @@
           </div>
         </div>
         <div class="grp">
-          <a href="#projects" data-open="projects"><span class="dot">▾</span><span class="nm">projects/</span><span class="tag">3</span></a>
+          <a href="#projects" data-open="projects"><span class="dot">▾</span><span class="nm">projects/</span><span class="tag">5</span></a>
           <div class="kids">
+            <a href="#project-msa-kernels" data-open="project:msa-kernels"><span class="dot"></span><span class="nm">MSA</span></a>
+            <a href="#project-mflashkv" data-open="project:mflashkv"><span class="dot"></span><span class="nm">MFlashKV</span></a>
             <a href="#project-native-sparse-attention-triton" data-open="project:native-sparse-attention-triton"><span class="dot"></span><span class="nm">native-sparse-attention-triton</span></a>
             <a href="#project-flexprefill-code" data-open="project:flexprefill-code"><span class="dot"></span><span class="nm">flexprefill-code</span></a>
             <a href="#project-ring-sliding-window-attention" data-open="project:ring-sliding-window-attention"><span class="dot"></span><span class="nm">ring-sliding-window-attention</span></a>
@@ -118,16 +129,17 @@
         </div>
         <a href="#contact" data-open="contact"><span class="dot"></span><span class="nm">contact.txt</span></a>
       </nav>
-      <div class="pane-foot"><b>j/k</b> move · <b>1-4</b> jump · <b>/</b> cmd · <b>?</b> help</div>
+      <div class="pane-foot"><b>j/k</b> move · <b>/</b> cmd · <b>t</b> theme · <b>l</b> lang · <b>?</b> help</div>
     </aside>
 
     <main class="pane pane--view" id="view" tabindex="-1">
       <div class="view-scroll" id="view-scroll">
 
+        <!-- ═══════════════════════ ABOUT ═══════════════════════ -->
         <section class="view is-active" id="about" data-view="about" data-path="~" data-prompt="cat about.md" data-title="About">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">cat about.md</span></div>
           <div class="ln ln--block">
-            <p class="h1"><span data-scramble>Xunhao Lai</span> <span class="cn">赖勋豪</span></p>
+            <p class="h1"><span data-scramble>Xunhao Lai</span> <span class="cn" lang="zh-CN">赖勋豪</span></p>
             <p class="affil">Research scientist · MiniMax · Beijing</p>
             <div class="hero-bio">
               <div class="ln ln--txt">My research focuses on efficient model scaling —</div>
@@ -135,6 +147,27 @@
               <div class="ln ln--txt">I explore model architectures and training methods</div>
               <div class="ln ln--txt">that are efficient in training, inference and data</div>
               <div class="ln ln--txt">under resource constraints.</div>
+            </div>
+          </div>
+          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="k">latest</span></div>
+          <div class="ln ln--block">
+            <div class="feat-grid">
+              <article class="feat-card">
+                <div class="feat-meta"><span class="badge badge--new">Dec 2026</span><span class="badge badge--role">First Author</span><span class="badge badge--stat"><b>8.00×</b> FP8 decode</span></div>
+                <a class="card-link" href="#paper-msa2" data-open="paper:msa2">MiniMax Sparse Attention 2 (MSA2)</a>
+                <p>Shared-KV MQA, exp-free multi-head indexing, 4× Softmax Pool, 2-layer lookahead, and MagiSparse CP powering every layer of MiniMax-M4.</p>
+              </article>
+              <article class="feat-card">
+                <div class="feat-meta"><span class="badge badge--new">Dec 2026</span><span class="badge badge--topic">Co-Design</span><span class="badge badge--stat"><b>1.5–1.8×</b> vs Janus</span></div>
+                <a class="card-link" href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV: Model–Storage Co-Design for SSD KV Serving</a>
+                <p>GPU-driven RDMA–NVMe offload (CUDA SM90+ &amp; Ascend 950) serving 3T-class MiniMax-M4 from disaggregated SSDs at HBM-level throughput.</p>
+              </article>
+              <article class="feat-card">
+                <div class="feat-meta"><span class="badge badge--new">Dec 2026</span><span class="badge badge--venue">Tech Report</span><span class="badge badge--stat"><b>2.74T / 66B</b> MoE</span></div>
+                <a class="card-link" href="#paper-m4" data-open="paper:m4">MiniMax-M4: Scaling Intelligence Under Compute Constraints</a>
+                <p>1M-context multimodal MoE unifying MSA2, MFlashKV SSD offloading, and Scale-Out → MOPD Scale-In RL — 1,589 tps/chip on Ascend 950DT.</p>
+              </article>
             </div>
           </div>
           <div class="ln ln--gap"></div>
@@ -146,22 +179,21 @@
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt"><span class="k">experience</span></div>
           <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">MiniMax</span>Research scientist · General Model Team · Jun 2025 – present</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Model architecture and pre-training — I take part in the</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">architecture design and pre-training of MiniMax’s M2, M3 and M4</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">models, co-designing hardware and algorithms so that they train</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">and infer efficiently across multiple GPU types.</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Model architecture and pre-training — architecture design and</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">pre-training of MiniMax’s <a href="#paper-m2" data-open="paper:m2">M2</a>, <a href="#paper-msa" data-open="paper:msa">M3</a> and <a href="#paper-m4" data-open="paper:m4">M4</a> models,</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">co-designing hardware and algorithms (<a href="#paper-msa2" data-open="paper:msa2">MSA2</a>, <a href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV</a>) so they</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">train and infer efficiently across heterogeneous accelerators.</div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">ByteDance</span>Intern · Seed Foundation Model · Mar 2024 – Jun 2025 · 1 yr 4 mos</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Long-context acceleration — I research training and inference</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">acceleration for long-context models, and explore and</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">experimentally study different components of model architecture.</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Long-context acceleration — training and inference acceleration</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">for long-context models (<a href="#paper-flexprefill" data-open="paper:flexprefill">FlexPrefill</a>), pre-training merging (<a href="#paper-pma" data-open="paper:pma">PMA</a>),</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">and architectural exploration for foundation models (<a href="#paper-seed15" data-open="paper:seed15">Seed1.5</a>).</div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt ln--kv ln--kv--sm"><span class="k">Zhipu AI</span>Intern · Enterprise Application Division · Oct 2023 – Feb 2024 · 5 mos</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Enterprise ChatBI — I took part in building a ChatBI system for</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">enterprises using LLMs, and was responsible for developing the</div>
-          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">natural-language-to-SQL (NL2SQL) model through post-training.</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Enterprise ChatBI — built an LLM-backed ChatBI system and</div>
+          <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">developed the natural-language-to-SQL (NL2SQL) model via post-training.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">Email</a> · <a href="#pubs" data-open="pubs">Publications</a></div>
+          <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">Email</a> · <a href="#pubs" data-open="pubs">Publications (10)</a> · <a href="#projects" data-open="projects">Projects (5)</a></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block ln--flush">
             <div class="viz-row">
@@ -177,351 +209,1649 @@
           </div>
         </section>
 
+        <!-- ═══════════════════════ PUBLICATIONS INDEX ═══════════════════════ -->
         <section class="view" id="pubs" data-view="pubs" data-path="~/publications" data-prompt="ls publications/" data-title="Publications">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">ls publications/</span></div>
-          <div class="ln ln--txt"><span class="k">total</span><span id="pubs-count">7 papers</span> · <span class="k k--inline">filter</span> <span class="filters" id="filters" role="group" aria-label="Filter by year"><button type="button" data-year="all" aria-pressed="true">all</button><button type="button" data-year="2026" aria-pressed="false">2026</button><button type="button" data-year="2025" aria-pressed="false">2025</button></span></div>
-          <div class="ln ln--gap"></div>
-
-          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:flexprefill">
-            <img class="thumb" src="/images/about_flexprefill_thumb.jpg" alt="Accuracy versus throughput for sparse attention methods" width="300" height="207" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">1</span><a href="#paper-flexprefill">FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference</a> <span class="v">ICLR 2025 · Oral</span></p>
-              <p class="au"><b>Xunhao Lai</b>, Jianqiao Lu, Yao Luo, Yiyuan Ma, Xun Zhou</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2502.20766">arXiv</a><a href="https://github.com/bytedance/FlexPrefill">code</a></p>
+          <div class="ln ln--block ln--flush">
+            <div class="filter-bar">
+              <span class="filter-count" id="pubs-count">10 papers</span>
+              <span class="filter-sep" aria-hidden="true">|</span>
+              <div class="filter-group">
+                <span class="filter-label">year</span>
+                <span class="filters" id="filters" role="group" aria-label="Filter by year">
+                  <button type="button" data-year="all" aria-pressed="true">all</button>
+                  <button type="button" data-year="2026" aria-pressed="false">2026</button>
+                  <button type="button" data-year="2025" aria-pressed="false">2025</button>
+                </span>
+              </div>
+              <div class="filter-group">
+                <span class="filter-label">topic</span>
+                <span class="filters" id="topic-filters" role="group" aria-label="Filter by topic">
+                  <button type="button" data-topic="all" aria-pressed="true">all</button>
+                  <button type="button" data-topic="attention" aria-pressed="false">attention</button>
+                  <button type="button" data-topic="systems" aria-pressed="false">systems</button>
+                  <button type="button" data-topic="models" aria-pressed="false">foundation models</button>
+                  <button type="button" data-topic="training" aria-pressed="false">training</button>
+                </span>
+              </div>
             </div>
           </div>
 
-          <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:rla">
-            <img class="thumb" src="/images/about_rla_thumb.jpg" alt="Residual linear attention block with the dashed residual path and the α, β, γ gates" width="300" height="241" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">2</span><a href="#paper-rla">Enhancing Linear Attention with Residual Learning</a> <span class="v">EMNLP 2026</span></p>
-              <p class="au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2509.25223">arXiv</a><a href="https://aclanthology.org/2026.emnlp-main.2394/">ACL</a></p>
-            </div>
-          </div>
+          <div class="pub-list">
+            <article class="ln ln--block ln--flush pub-card" data-slug="msa2" data-year="2026" data-topic="attention systems">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_msa2_thumb.jpg" alt="Overview of MSA2 showing 2-layer lookahead, multi-head indexer with Softmax Pool, and shared-KV MQA" width="300" height="145" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">01</span>
+                    <span class="badge badge--venue">arXiv · Dec 2026</span>
+                    <span class="badge badge--new">new</span>
+                    <span class="badge badge--role">First Author</span>
+                    <span class="badge badge--topic">sparse attention</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-msa2" data-open="paper:msa2">MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale</a></h2>
+                  <p class="pub-hook">Co-designs Shared-KV MQA, exp-free multi-head indexing, 4× Softmax Pool compression, 2-layer lookahead, and MagiSparse CP around modern GPU rooflines and SSD offloading.</p>
+                  <p class="pub-au"><b>Xunhao Lai</b>, Vito Zhang, Yufeng Yang, Weiqi Xu, Xiaoyu He, Xiaolong Li, Yanxi Wu, Haichao Zhu, …, Haohai Sun, Pengyu Zhao</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>4×</b> KV cache cut</span>
+                    <span class="badge badge--stat"><b>4.48×</b> FP8 prefill</span>
+                    <span class="badge badge--stat"><b>8.00×</b> FP8 decode</span>
+                    <span class="badge badge--stat"><b>−85.3%</b> CP NIC skew</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2612.07395">arXiv</a>
+                    <a href="https://github.com/MiniMax-AI/MSA">code</a>
+                    <a href="https://github.com/MiniMax-AI/MiniMax-M4">M4</a>
+                    <button class="cp js-only" type="button" data-cmd="bib msa2">bibtex</button>
+                    <span class="read-hint">read deep dive + 5-pillar lab →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:msa">
-            <img class="thumb" src="/images/about_msa_thumb.jpg" alt="Per-token attention FLOPs and benchmark scores" width="300" height="217" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">3</span><a href="#paper-msa">MiniMax Sparse Attention</a> <span class="v">arXiv 2026</span></p>
-              <p class="au"><b>Xunhao Lai</b>, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu, Lunbin Zeng, Xiaolong Li, Haohai Sun, Haichao Zhu, Vito Zhang, Jinkai Hu, Jiayao Li, Rui Gao, Zekun Li, Songquan Zhu, Jingkai Zhou, Pengyu Zhao</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2606.13392">arXiv</a><a href="https://github.com/MiniMax-AI/MSA">code</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a></p>
-            </div>
-          </div>
+            <article class="ln ln--block ln--flush pub-card" data-slug="mflashkv" data-year="2026" data-topic="attention systems">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_mflashkv_thumb.jpg" alt="MFlashKV GPU-driven asynchronous RDMA-NVMe issue and finish protocol bypassing remote CPUs" width="300" height="210" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">02</span>
+                    <span class="badge badge--venue">Tech Report · Dec 2026</span>
+                    <span class="badge badge--new">new</span>
+                    <span class="badge badge--topic">storage · serving</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving</a></h2>
+                  <p class="pub-hook">Turns disaggregated NVMe SSD pools into an HBM-speed KV tier via trained 2-layer lookahead, 4 KiB page-aligned KV, a global exact-LRU planner, and GPU-driven RDMA–NVMe I/O.</p>
+                  <p class="pub-au">Weiqi Xu, Weiwei Chen, <b>Xunhao Lai</b>, Linxuan Li, Jize Guo, Simin Xiong, Yusen Zhang, Jiaqi Zhuang, …, Xingyu Huang, Junjie Yan</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>1.5–1.8×</b> vs Janus</span>
+                    <span class="badge badge--stat"><b>−48–52%</b> TPOT</span>
+                    <span class="badge badge--stat"><b>53.8K tok/s</b> @ ≤25ms</span>
+                    <span class="badge badge--stat"><b>0.8%</b> read stall</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://github.com/MiniMax-AI/MFlashKV/blob/main/docs/MFlashKV-MiniMax.pdf">PDF</a>
+                    <a href="https://github.com/MiniMax-AI/MFlashKV">GitHub</a>
+                    <button class="cp js-only" type="button" data-cmd="bib mflashkv">bibtex</button>
+                    <span class="read-hint">read note + RDMA–NVMe sim →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--paper" data-year="2026" data-open="paper:m2">
-            <img class="thumb" src="/images/about_m2_thumb.jpg" alt="Benchmark comparison of M2.7, M2.5 and other models" width="300" height="253" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">4</span><a href="#paper-m2">The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</a> <span class="v">arXiv 2026</span></p>
-              <p class="au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2605.26494">arXiv</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a></p>
-            </div>
-          </div>
+            <article class="ln ln--block ln--flush pub-card" data-slug="m4" data-year="2026" data-topic="models systems">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_m4_thumb.jpg" alt="MiniMax-M4 agentic benchmark performance and Ascend 950DT decoding throughput" width="300" height="145" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">03</span>
+                    <span class="badge badge--venue">Tech Report · Dec 2026</span>
+                    <span class="badge badge--new">new</span>
+                    <span class="badge badge--topic">foundation model</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-m4" data-open="paper:m4">MiniMax-M4: Scaling Model Intelligence Under Compute Constraints</a></h2>
+                  <p class="pub-hook">2.74T-total / 66B-active multimodal MoE with 1M context pairing MSA2 + MFlashKV SSD offloading and Scale-Out → MOPD Scale-In RL across heterogeneous silicon.</p>
+                  <p class="pub-au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>2.74T / 66B</b> MoE</span>
+                    <span class="badge badge--stat"><b>1M</b> context</span>
+                    <span class="badge badge--stat"><b>1,589 tps/chip</b> 950DT</span>
+                    <span class="badge badge--stat"><b>28</b> RL experts → MOPD</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://github.com/MiniMax-AI/MiniMax-M4/blob/main/docs/MiniMax_M4_Technical_Report.pdf">PDF</a>
+                    <a href="https://github.com/MiniMax-AI/MiniMax-M4">GitHub</a>
+                    <button class="cp js-only" type="button" data-cmd="bib m4">bibtex</button>
+                    <span class="read-hint">read note + system flow →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:pma">
-            <img class="thumb" src="/images/about_pma_thumb.jpg" alt="Model merging results across dense and MoE models" width="300" height="250" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">5</span><a href="#paper-pma">Model Merging in Pre-training of Large Language Models</a> <span class="v">NeurIPS 2025</span></p>
-              <p class="au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu, Jianqiao Lu, Ziwen Xu, Mengzhao Chen, Minrui Wang, Shiyi Zhan, Jin Ma, <b>Xunhao Lai</b>, Deyi Liu, Yao Luo, Xingyan Bin, Hongbin Ren, Mingji Han, Wenhao Hao, Bairen Yi, LingJun Liu, Bole Ma, Xiaoying Jia, Xun Zhou, Siyuan Qiao, Liang Xiang, Yonghui Wu</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2505.12082">arXiv</a></p>
-            </div>
-          </div>
+            <article class="ln ln--block ln--flush pub-card" data-slug="msa" data-year="2026" data-topic="attention">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_msa_thumb.jpg" alt="Per-token attention FLOPs showing 28.4x reduction at 1M tokens" width="300" height="217" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">04</span>
+                    <span class="badge badge--venue">arXiv 2026</span>
+                    <span class="badge badge--role">First Author</span>
+                    <span class="badge badge--topic">sparse attention</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-msa" data-open="paper:msa">MiniMax Sparse Attention</a></h2>
+                  <p class="pub-hook">Natively trainable two-branch block-sparse attention co-designed with GQA, cutting per-token attention compute by 28.4× at 1M context in MiniMax-M3.</p>
+                  <p class="pub-au"><b>Xunhao Lai</b>, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu, Lunbin Zeng, Xiaolong Li, …, Jingkai Zhou, Pengyu Zhao</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>28.4×</b> FLOPs cut @ 1M</span>
+                    <span class="badge badge--stat"><b>128-tok</b> GQA blocks</span>
+                    <span class="badge badge--stat">powers <b>M3 (~428B)</b></span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2606.13392">arXiv</a>
+                    <a href="https://github.com/MiniMax-AI/MSA">code</a>
+                    <a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a>
+                    <button class="cp js-only" type="button" data-cmd="bib msa">bibtex</button>
+                    <span class="read-hint">read note →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:fira">
-            <img class="thumb" src="/images/about_fira_thumb.jpg" alt="Fira training curves" width="300" height="220" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">6</span><a href="#paper-fira">Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</a> <span class="v">NeurIPS 2025</span></p>
-              <p class="au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue, Ye Yuan, Guoren Wang</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2410.01623">arXiv</a><a href="https://github.com/xichen-fy/Fira">code</a></p>
-            </div>
-          </div>
+            <article class="ln ln--block ln--flush pub-card" data-slug="rla" data-year="2026" data-topic="attention">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_rla_thumb.jpg" alt="Residual linear attention block with dashed residual path and alpha, beta, gamma gates" width="300" height="241" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">05</span>
+                    <span class="badge badge--venue">EMNLP 2026</span>
+                    <span class="badge badge--role">First Author</span>
+                    <span class="badge badge--topic">linear attention</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-rla" data-open="paper:rla">Enhancing Linear Attention with Residual Learning</a></h2>
+                  <p class="pub-hook">Reframes linear attention through prediction–correction and introduces an auxiliary residual-fitting recurrent state (RLA &amp; RDN) that sharpens long-range recall in O(N) time.</p>
+                  <p class="pub-au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>O(N)</b> time &amp; memory</span>
+                    <span class="badge badge--stat"><b>RLA / RDN</b> dual state</span>
+                    <span class="badge badge--stat">adaptive <b>α, β, γ</b> + clip</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2509.25223">arXiv</a>
+                    <a href="https://aclanthology.org/2026.emnlp-main.2394/">ACL</a>
+                    <button class="cp js-only" type="button" data-cmd="bib rla">bibtex</button>
+                    <span class="read-hint">read note + state viz →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--paper" data-year="2025" data-open="paper:seed15">
-            <img class="thumb" src="/images/about_seed15_thumb.jpg" alt="Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high" width="300" height="171" loading="lazy" decoding="async">
-            <div class="pt">
-              <p class="pt-h"><span class="idx">7</span><a href="#paper-seed15">Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</a> <span class="v">arXiv 2025</span></p>
-              <p class="au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</p>
-              <p class="lnk"><a href="https://arxiv.org/abs/2504.13914">arXiv</a></p>
-            </div>
+            <article class="ln ln--block ln--flush pub-card" data-slug="flexprefill" data-year="2025" data-topic="attention systems">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_flexprefill_thumb.jpg" alt="Accuracy versus throughput for sparse attention methods" width="300" height="207" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">06</span>
+                    <span class="badge badge--oral">ICLR 2025 · Oral (1.77%)</span>
+                    <span class="badge badge--role">First Author</span>
+                    <span class="badge badge--topic">sparse attention</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-flexprefill" data-open="paper:flexprefill">FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference</a></h2>
+                  <p class="pub-hook">Training-free sparse prefill that switches per-head patterns online via Jensen–Shannon divergence and allocates variable compute budgets by cumulative attention mass.</p>
+                  <p class="pub-au"><b>Xunhao Lai</b>, Jianqiao Lu, Yao Luo, Yiyuan Ma, Xun Zhou</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>training-free</b> drop-in</span>
+                    <span class="badge badge--stat"><b>JSD</b> pattern switch</span>
+                    <span class="badge badge--stat">dynamic <b>γ</b> budget</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2502.20766">arXiv</a>
+                    <a href="https://github.com/bytedance/FlexPrefill">code</a>
+                    <button class="cp js-only" type="button" data-cmd="bib flexprefill">bibtex</button>
+                    <span class="read-hint">read note + interactive matrix →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush pub-card" data-slug="m2" data-year="2026" data-topic="models">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_m2_thumb.jpg" alt="SWE-Bench Pro comparison of M2.7, M2.5 and frontier models" width="300" height="253" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">07</span>
+                    <span class="badge badge--venue">arXiv 2026</span>
+                    <span class="badge badge--topic">foundation model</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-m2" data-open="paper:m2">The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</a></h2>
+                  <p class="pub-hook">229.9B-total / 9.8B-active fine-grained MoE family pairing executable-workspace agentic data and Forge RL to match far larger frontier models on software engineering.</p>
+                  <p class="pub-au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>9.8B</b> active / 229.9B</span>
+                    <span class="badge badge--stat"><b>56.2</b> SWE-Bench Pro</span>
+                    <span class="badge badge--stat"><b>256</b> experts · 192K ctx</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2605.26494">arXiv</a>
+                    <a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a>
+                    <button class="cp js-only" type="button" data-cmd="bib m2">bibtex</button>
+                    <span class="read-hint">read note →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush pub-card" data-slug="pma" data-year="2025" data-topic="training">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_pma_thumb.jpg" alt="MMLU weight-space contour showing merged model jumping into a higher basin" width="300" height="250" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">08</span>
+                    <span class="badge badge--venue">NeurIPS 2025</span>
+                    <span class="badge badge--topic">pre-training</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-pma" data-open="paper:pma">Model Merging in Pre-training of Large Language Models</a></h2>
+                  <p class="pub-hook">Shows across dense and 100B+ MoE runs that merging constant-LR checkpoints recovers annealing gains cheaply and reliably predicts final decay trajectories.</p>
+                  <p class="pub-au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu, Jianqiao Lu, …, <b>Xunhao Lai</b>, …, Xun Zhou, Siyuan Qiao, Liang Xiang, Yonghui Wu</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat">up to <b>100B+</b> MoE</span>
+                    <span class="badge badge--stat"><b>constant-LR</b> merge</span>
+                    <span class="badge badge--stat">annealing proxy</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2505.12082">arXiv</a>
+                    <button class="cp js-only" type="button" data-cmd="bib pma">bibtex</button>
+                    <span class="read-hint">read note →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush pub-card" data-slug="fira" data-year="2025" data-topic="training">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_fira_thumb.jpg" alt="Fira full-rank gradient decomposition under low-rank optimizer memory" width="300" height="220" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">09</span>
+                    <span class="badge badge--venue">NeurIPS 2025</span>
+                    <span class="badge badge--topic">optimization</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-fira" data-open="paper:fira">Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</a></h2>
+                  <p class="pub-hook">Retains low-rank optimizer state memory while restoring full-rank weight updates via norm-based gradient scaling and a relative norm-growth spike limiter.</p>
+                  <p class="pub-au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue, Ye Yuan, Guoren Wang</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>full-rank</b> updates</span>
+                    <span class="badge badge--stat"><b>low-rank</b> opt memory</span>
+                    <span class="badge badge--stat">plug-and-play</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2410.01623">arXiv</a>
+                    <a href="https://github.com/xichen-fy/Fira">code</a>
+                    <button class="cp js-only" type="button" data-cmd="bib fira">bibtex</button>
+                    <span class="read-hint">read note →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush pub-card" data-slug="seed15" data-year="2025" data-topic="models">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_seed15_thumb.jpg" alt="Reasoning benchmark scores for Seed1.5-Thinking vs DeepSeek R1, Gemini 2.5 Pro and o3-mini-high" width="300" height="171" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">10</span>
+                    <span class="badge badge--venue">arXiv 2025</span>
+                    <span class="badge badge--topic">reasoning · RL</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-seed15" data-open="paper:seed15">Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</a></h2>
+                  <p class="pub-hook">Compact 20B-active / 200B-total MoE reasoning model trained with large-scale RL, reaching 86.7 on AIME 2024, 55.0 on Codeforces, and 77.3 on GPQA Diamond.</p>
+                  <p class="pub-au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>20B / 200B</b> MoE</span>
+                    <span class="badge badge--stat"><b>86.7</b> AIME '24</span>
+                    <span class="badge badge--stat"><b>77.3</b> GPQA</span>
+                    <span class="badge badge--stat"><b>39.9</b> ARC-AGI</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2504.13914">arXiv</a>
+                    <button class="cp js-only" type="button" data-cmd="bib seed15">bibtex</button>
+                    <span class="read-hint">read note →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
           </div>
         </section>
 
-        <section class="view" id="paper-flexprefill" data-view="paper" data-slug="flexprefill" data-path="~/publications" data-prompt="cat publications/flexprefill.md" data-title="FlexPrefill">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/flexprefill.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="flexprefill" aria-label="Enlarge the FlexPrefill figure">
-              <img src="/images/about_flexprefill.jpg" alt="Accuracy versus throughput for sparse attention methods" width="952" height="657" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Accuracy versus throughput for sparse attention methods <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">ICLR 2025</span> <span class="oral">Oral</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference</span></div>
-          <div class="ln ln--txt ln--au"><b>Xunhao Lai</b>, Jianqiao Lu, Yao Luo, Yiyuan Ma, Xun Zhou</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">FlexPrefill is a flexible sparse pre-filling mechanism for</div>
-          <div class="ln ln--txt ln--ab">LLMs that dynamically adjusts attention patterns in real-time,</div>
-          <div class="ln ln--txt ln--ab">improving speed and accuracy in long-sequence inference.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2502.20766">arXiv</a><a href="https://github.com/bytedance/FlexPrefill">code</a><button class="cp js-only" type="button" data-cmd="bib flexprefill">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>Seed1.5-Thinking</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>Enhancing Linear Attention</span></button>
-          </div>
+        <!-- ═══════════════════════ PAPER 1: MSA2 ═══════════════════════ -->
+        <section class="view" id="paper-msa2" data-view="paper" data-slug="msa2" data-path="~/publications" data-prompt="cat publications/msa2.md" data-title="MiniMax Sparse Attention 2">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa2.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv · Dec 2026</span>
+                <span class="badge badge--new">new</span>
+                <span class="badge badge--role">First Author</span>
+                <span class="badge badge--topic">sparse attention</span>
+                <span class="badge badge--topic">hardware co-design</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MiniMax Sparse Attention 2: Hardware-Efficient Long-Context Modeling at Frontier Scale</span></h1>
+              <p class="post-au"><b>Xunhao Lai</b>, Vito Zhang, Yufeng Yang, Weiqi Xu, Xiaoyu He, Xiaolong Li, Yanxi Wu, Haichao Zhu, Qingliang Zhang, Da Chen, Zihang Ma, Xingyi Han, Yulong Ao, Songquan Zhu, Jinkai Hu, Zhaowu Pan, Zekun Li, Jiayao Li, Ziyao Ren, Simin Xiong, Jingkai Zhou, Haohai Sun, Pengyu Zhao</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2612.07395">arXiv:2612.07395</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MSA">Code (MSA)</a>
+                <a class="btn-pill" href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV Co-Design →</a>
+                <a class="btn-pill" href="#paper-m4" data-open="paper:m4">Deployed in M4 →</a>
+                <a class="btn-pill btn-pill--green" href="#project-msa-kernels" data-open="project:msa-kernels">Kernel Repo →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib msa2">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>Cutting theoretical FLOPs does not guarantee wall-clock speedups on modern accelerators. MSA2 co-designs all five layers of frontier sparse attention — a <strong>Shared-KV MQA Main Branch</strong>, an <strong>Exp-Free Multi-Head Indexer</strong> with shared-LSE calibration, <strong>4× Softmax Pool</strong> key compression, <strong>2-Layer Lookahead</strong> for zero-stall offload, and <strong>MagiSparse</strong> context parallelism — cutting KV cache by <strong>4×</strong> over M3 while reaching <strong>4.48×</strong> FP8 prefill and <strong>8.00×</strong> FP8 decode TFLOP/s relative to MSA.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">4×</span><span class="kpi-lbl">KV Cache Reduction</span><span class="kpi-sub">16 tok × 256 FP8 = 4 KB SSD page</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">4.48× / 8.00×</span><span class="kpi-lbl">FP8 Prefill / Decode TFLOP/s</span><span class="kpi-sub">vs MSA · 3.98× BF16 fwd</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">4×</span><span class="kpi-lbl">Indexer Compression</span><span class="kpi-sub">Softmax Pool (C=4) · exp-free</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">−85.3%</span><span class="kpi-lbl">CP Max NIC Skew</span><span class="kpi-sub">MagiSparse 3-stage @ CP=64, 512K</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="msa2-arch" aria-label="Enlarge the MSA2 architecture overview figure">
+                  <img src="/images/about_msa2.png" alt="Overview of MSA2: 2-layer lookahead, exp-free multi-head Index Branch with Softmax Pool, and shared-KV MQA Main Branch" width="1486" height="718" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> End-to-end MSA2 design — 2-layer lookahead (left), Softmax Pool exp-free multi-head indexer (middle), and shared-KV MQA main branch (right) <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="msa2-perf" aria-label="Enlarge the MSA2 kernel throughput comparison figure">
+                  <img src="/images/msa2_perf.png" alt="Relative sparse attention kernel TFLOP/s across BF16 training and FP8 inference comparing QSA, GLM DSA, V4-Pro CSA, MSA and MSA2" width="1500" height="612" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> Relative kernel TFLOP/s across BF16 training (3.98× fwd / 1.54× bwd) and FP8 inference (4.48× prefill / 8.00× decode vs MSA) <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <div class="ln ln--block viz-card" id="msa2-lab" data-viz="msa2-explorer">
+              <div class="viz-head">
+                <span class="viz-title">interactive · msa2 five-pillar lab</span>
+                <span class="viz-sub">explore every component · toggle MSA2 vs baseline</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Compare MSA2 against baseline">
+                    <button class="viz-btn" type="button" data-viz-param="msa2" aria-pressed="true">MSA2</button>
+                    <button class="viz-btn" type="button" data-viz-param="base" aria-pressed="false">Baseline</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-tabs" role="group" aria-label="MSA2 component tabs">
+                <button class="viz-btn" type="button" data-viz-mode="main" aria-pressed="true">1. Main Branch</button>
+                <button class="viz-btn" type="button" data-viz-mode="indexer" aria-pressed="false">2. Indexer</button>
+                <button class="viz-btn" type="button" data-viz-mode="compress" aria-pressed="false">3. Compress</button>
+                <button class="viz-btn" type="button" data-viz-mode="lookahead" aria-pressed="false">4. Lookahead</button>
+                <button class="viz-btn" type="button" data-viz-mode="magisparse" aria-pressed="false">5. MagiSparse CP</button>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>1 · Main Branch: Shared-KV MQA &amp; GPU Roofline <button class="sec-jump js-only" type="button" data-viz-jump="main" data-viz-target="msa2-lab">inspect in lab ↑</button></h2>
+              <p>In first-generation <a href="#paper-msa" data-open="paper:msa">MSA</a> (built on GQA), each loaded KV token was reused only within a single query group, forcing coarse 128-token blocks to saturate tensor cores. On modern GPUs, realized attention speed is governed by two roofline ratios: <strong>matrix-unit arithmetic intensity</strong> (<code>F<sub>MMA</sub> / IO ∝ G</code>) and the <strong>MMA-to-exponential ratio</strong> (<code>F<sub>MMA</sub> / N<sub>exp</sub> = 2(d<sub>h</sub> + d<sub>v</sub>)</code>), because special-function exponentials lag far behind tensor-core throughput.</p>
+              <ul class="note-list">
+                <li><b>Wide Shared-KV MQA:</b> MSA2 widens to <code>H<sub>q</sub> = 128</code> query heads sharing a single KV head (<code>H<sub>kv</sub> = 1, d<sub>h</sub> = 256</code>), maximizing query reuse <code>G</code> and cutting KV cache by <strong>4×</strong> over MiniMax-M3. Partial RoPE rotates only 64 dims for keys while leaving 192 shared dims rotary-free for values — eliminating BF16/FP8 inverse-rotation rounding error.</li>
+                <li><b>Page-Aligned Fine Blocks &amp; Kernel Co-Design:</b> High query fan-in lets selection blocks shrink to <code>B = 16, k = 128</code> (2,048-token budget), where each FP8 block equals exactly <code>4,096 B</code> = 1 NVMe SSD page. The SM100 kernels overlap SFU softmax with MMA warps, pack Top-k entries into 32-bit <code>FP16 + block ID</code> integers, and use a fake-accumulator <code>4×FP32</code> atomic layout for deterministic backward passes.</li>
+              </ul>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>2 · Index Branch: Exp-Free Multi-Head Scoring &amp; Shared-LSE Calibration <button class="sec-jump js-only" type="button" data-viz-jump="indexer" data-viz-target="msa2-lab">inspect in lab ↑</button></h2>
+              <p>Because the index branch scans every historical position, running exponentials or softmax over index logits reintroduces an SFU bottleneck. MSA2 uses <code>H<sub>I</sub> = 16</code> index query heads (<code>d<sub>I</sub> = 128</code>) over a single shared index key head and scores each block via pure low-precision GEMMs plus raw-logit <strong>Max-Max reduction</strong> (<code>max<sub>h</sub> max<sub>j</sub> s<sub>h,j</sub></code>) — requiring zero runtime exponentials.</p>
+              <p>However, training each head with an independent per-head log-sum-exp (<code>L<sub>h</sub></code>) leaves an arbitrary additive shift <code>+c<sub>h</sub></code> per head: softmax cancels <code>+c<sub>h</sub></code>, so per-head KL stays small, yet raw cross-head <code>max<sub>h</sub></code> picks the biased head instead of the true highest-probability token. MSA2 resolves this with a joint objective (<code>ℒ<sub>distill</sub> + ℒ<sub>head</sub></code>) sharing a unified cross-head normalizer <code>L̄</code>, calibrating raw logits so exp-free Max-Max matches softmax ranking.</p>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="msa2-indexer" aria-label="Enlarge the MSA2 indexer cross-head calibration figure">
+                <img src="/images/msa2_indexer.png" alt="Comparison showing additive per-head bias flipping Max-Max rankings without shared LSE regularization versus consistent cross-head rankings with shared L-bar" width="1500" height="586" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 3</b> Why shared cross-head LSE regularization (<code>ℒ<sub>head</sub></code>) matters — without it, additive per-head bias <code>+c<sub>h</sub></code> flips raw Max-Max winners even when post-softmax probabilities agree <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>3 · Compress: 4× Softmax Pool Index-Key Compression <button class="sec-jump js-only" type="button" data-viz-jump="compress" data-viz-target="msa2-lab">inspect in lab ↑</button></h2>
+              <p>At 1M context, scanning uncompressed index keys grows to <strong>66.0%</strong> of total prefill runtime, turning the indexer itself into the bottleneck. Compressing every <code>C = 4</code> consecutive keys into one representative cuts both indexer FLOPs and HBM index-cache footprint by <strong>4×</strong> — but naive uniform average pooling (<code>0.25</code> equal weights) washes out sharp needle tokens in low-entropy layers, collapsing RULER-32K Multi-Key retrieval from <strong>81.8%</strong> down to <strong>28.2%</strong>.</p>
+              <p>MSA2 introduces <strong>Softmax Pool</strong>: a lightweight learnable probe vector <code>q̂</code> computes softmax attention weights over each 4-token window to aggregate a salience-preserving key <code>k̄<sub>g</sub></code>, trained with a window-level KL alignment loss (excluding the local block). Compression reaches the full 4× speedup while maintaining retrieval quality (<strong>99.2%</strong> vs 98.6% uncompressed baseline on RULER-24K MK).</p>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="msa2-compress" aria-label="Enlarge the MSA2 Softmax Pool versus AvgPool compression figure">
+                <img src="/images/msa2_compress.png" alt="Comparison of Softmax Pool preserving salient key peaks inside 4-token windows versus uniform AvgPool diluting needle scores" width="1500" height="596" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 4</b> 4× Index-key compression — learnable probe <code>q̂</code> concentrates weight on the salient key inside each 4-token window, preserving the peak logit that uniform AvgPool dilutes <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>4 · Lookahead: 2-Layer Cross-Layer Offload Pipelining <button class="sec-jump js-only" type="button" data-viz-jump="lookahead" data-viz-target="msa2-lab">inspect in lab ↑</button></h2>
+              <p>In disaggregated or SSD-offloaded decoding, computing Top-k indices inside layer <code>n</code> exposes both indexing and KV transfer directly on the critical path. MSA2 decouples selection by two layers: layer <code>n</code>’s indexer reads the detached pre-MoE hidden state <code>X′<sub>n−2</sub></code> through layer <code>n</code>’s own RMSNorm, runs concurrently with <code>MegaMoE<sub>n−2</sub></code> on an auxiliary stream, and issues asynchronous KV reads that complete while layer <code>n − 1</code> executes. Because lookahead is trained end-to-end rather than guessed speculatively, <a href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV</a> fetches exact 4 KB pages from disaggregated SSDs with zero second-pass fix-ups.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>5 · MagiSparse: Zero-Padding Context Parallelism &amp; 3-Stage Hierarchy <button class="sec-jump js-only" type="button" data-viz-jump="magisparse" data-viz-target="msa2-lab">inspect in lab ↑</button></h2>
+              <p>Scaling long-context sparse training to 512K–1M tokens across <code>CP = 64</code> GPUs exposes two distributed bottlenecks: causal variable-length packing causes severe compute skew (or heavy padding under zigzag splits), and naive all-gather exchanges saturate inter-node NICs on early-chunk ranks.</p>
+              <ul class="note-list">
+                <li><b>Zero-Padding Min-Heap Chunking &amp; Prefix Reuse:</b> MagiSparse splits varlen documents into chunks assigned via min-heap and topology-aware dispatch so every CP rank processes identical causal FLOPs with zero padding, reusing shared KV prefixes across chunks via <code>fragment_indices</code>.</li>
+                <li><b>Index ↔ Main Bidirectional Overlap:</b> In both forward and backward passes, index-key exchanges overlap with main-branch projections while selected Top-k KV transfers overlap behind indexer execution.</li>
+                <li><b>Mask Clipping + 2-Stage Coalescing + 3-Stage Pre-Balancing:</b> Varlen causal-mask clipping cuts KV volume by <strong>68.7%</strong> vs full all-gather at CP=64 (512K); 2-stage node-level coalescing slashes inter-node KV traffic a further <strong>77.2%</strong> (<code>135.8K → 31.0K</code> tokens) and cuts max per-NIC load by <strong>80.8%</strong> (<code>266.9K → 51.4K</code>); 3-stage intra-node pre-balancing trims worst-case NIC load to <strong>39.2K</strong> (<strong>−85.3%</strong> vs direct).</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="msa2-magisparse" aria-label="Enlarge the MagiSparse context parallelism figure">
+                <img src="/images/msa2_magisparse.png" alt="MagiSparse context parallelism showing zero-padding min-heap chunk balancing with shared prefix reuse and 3-stage hierarchical KV communication" width="1500" height="974" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 5</b> MagiSparse distributed training — zero-padding balanced causal chunk dispatch with <code>fragment_indices</code> prefix reuse and hierarchical inter-/intra-node KV communication <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <div class="ln ln--block bar-card bar-card--wide">
+              <div class="bar-card-title"><span>CP = 64 (512K Context) · Worst-Case Inter-Node KV Sent per NIC</span><span>tokens / layer</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">Direct All-Gather</span><div class="bar-track"><div class="bar-fill" style="--pct:100%"></div></div><span class="bar-val">266.9K (1.00×)</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">2-Stage Node Coalescing</span><div class="bar-track"><div class="bar-fill" style="--pct:19.3%"></div></div><span class="bar-val">51.4K (−80.8%)</span></div>
+              <div class="bar-row bar-row--green bar-row--hi"><span class="bar-lbl">3-Stage Pre-Balancing</span><div class="bar-track"><div class="bar-fill" style="--pct:14.7%"></div></div><span class="bar-val">39.2K (−85.3%)</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>MSA v1 → MSA2 Architectural Summary</h2>
+              <div class="post-table-wrap">
+                <table class="post-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Component</th>
+                      <th scope="col">MSA v1 (M3)</th>
+                      <th scope="col">MSA2 (M4)</th>
+                      <th scope="col">System Impact</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Main Branch</td><td>GQA · separate K, V</td><td class="hi">Shared-KV MQA (H<sub>q</sub>=128, d<sub>h</sub>=256)</td><td>Higher MMA intensity · 4× smaller KV</td></tr>
+                    <tr><td>Selection Block</td><td>128 tokens / group</td><td class="hi">16 tokens (k=128 → 2,048 tok)</td><td>1 block = 4 KB FP8 = 1 SSD page</td></tr>
+                    <tr><td>Index Branch</td><td>1 head / group</td><td class="hi">16 heads · exp-free Max-Max + L̄</td><td>0 SFU exp · cross-head calibrated</td></tr>
+                    <tr><td>Index Compression</td><td>Full token length</td><td class="hi">4× Softmax Pool (probe q̂)</td><td>4× less index FLOPs/HBM · 99.2% MK</td></tr>
+                    <tr><td>Decode Offload</td><td>Critical-path fetch</td><td class="hi">2-layer lookahead (X′<sub>n−2</sub>)</td><td>Exact SSD prefetch via MFlashKV</td></tr>
+                    <tr><td>Context Parallel</td><td>Standard CP gather</td><td class="hi">MagiSparse (zero-pad + 3-stage)</td><td>−85.3% per-NIC skew @ CP=64, 512K</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Seed1.5-Thinking</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MFlashKV</span></button>
+            </div>
+          </article>
         </section>
 
-        <section class="view" id="paper-rla" data-view="paper" data-slug="rla" data-path="~/publications" data-prompt="cat publications/rla.md" data-title="Enhancing Linear Attention with Residual Learning">
-          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/rla.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="rla" aria-label="Enlarge the RLA figure">
-              <img src="/images/about_rla.png" alt="Residual linear attention block with the dashed residual path and the α, β, γ gates" width="1228" height="988" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Residual linear attention block with the dashed residual path and the α, β, γ gates <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">EMNLP 2026</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>Enhancing Linear Attention with Residual Learning</span></div>
-          <div class="ln ln--txt ln--au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Linear attention is revisited through a prediction-correction lens:</div>
-          <div class="ln ln--txt ln--ab">prevalent variants reduce to a historical prediction plus a</div>
-          <div class="ln ln--txt ln--ab">single-token correction, which creates an expressivity bottleneck.</div>
-          <div class="ln ln--txt ln--ab">Residual Linear Attention (RLA) adds an explicit residual-fitting</div>
-          <div class="ln ln--txt ln--ab">state, and a delta-rule version (RDN) adds adaptive gating and</div>
-          <div class="ln ln--txt ln--ab">residual clipping. Both keep linear time and memory and outperform</div>
-          <div class="ln ln--txt ln--ab">their baselines on language modeling and recall-intensive tasks.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2509.25223">arXiv</a><a href="https://aclanthology.org/2026.emnlp-main.2394/">ACL</a><button class="cp js-only" type="button" data-cmd="bib rla">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention</span></button>
-          </div>
+        <!-- ═══════════════════════ PAPER 2: MFLASHKV ═══════════════════════ -->
+        <section class="view" id="paper-mflashkv" data-view="paper" data-slug="mflashkv" data-path="~/publications" data-prompt="cat publications/mflashkv.md" data-title="MFlashKV">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/mflashkv.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">Technical Report · Dec 2026</span>
+                <span class="badge badge--new">new</span>
+                <span class="badge badge--topic">storage · serving</span>
+                <span class="badge badge--topic">RDMA · NVMe</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MFlashKV: LLM Model and Storage Infrastructure Co-Design for High-Performance Sparse Attention Serving</span></h1>
+              <p class="post-au">Weiqi Xu, Weiwei Chen, <b>Xunhao Lai</b>, Linxuan Li, Jize Guo, Simin Xiong, Yusen Zhang, Jiaqi Zhuang, Jie Zhang, Shengwen Liang, Junbin Ruan, Yanxi Wu, Xiaolong Li, Vito Zhang, Haichao Zhu, Xinjie Zhang, Mengge Liu, Xingyu Huang, Junjie Yan</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://github.com/MiniMax-AI/MFlashKV/blob/main/docs/MFlashKV-MiniMax.pdf">Paper (PDF)</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MFlashKV">GitHub</a>
+                <a class="btn-pill" href="#paper-msa2" data-open="paper:msa2">MSA2 Attention Paper →</a>
+                <a class="btn-pill" href="#paper-m4" data-open="paper:m4">Deployed in M4 →</a>
+                <a class="btn-pill btn-pill--green" href="#project-mflashkv" data-open="project:mflashkv">Project Repo →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib mflashkv">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">tldr</span>
+              <p>MFlashKV eliminates the host-DRAM KV cache tier for 3T-class sparse-attention serving by co-designing <a href="#paper-msa2" data-open="paper:msa2">MSA2</a> with disaggregated NVMe storage. Trained 2-layer lookahead, 4 KiB SSD-page-aligned KV blocks, a global exact-LRU HBM pool, and a GPU-driven split <code>issue</code>/<code>finish</code> RDMA–NVMe engine (zero remote CPU, no resident GPU poller) deliver <strong>53.8K tok/s</strong> on MiniMax-M4 at ≤25 ms TPOT — <strong>1.39×</strong> All-HBM and <strong>1.5–1.8×</strong> Janus.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">53.8K tok/s</span><span class="kpi-lbl">Decode @ ≤25 ms TPOT</span><span class="kpi-sub">1.39× All-HBM · 1.25× DRAM</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">1.5–1.8×</span><span class="kpi-lbl">Throughput vs Janus</span><span class="kpi-sub">48–52% lower median TPOT</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">0.8%</span><span class="kpi-lbl">Decode Read Stall</span><span class="kpi-sub">vs 23.4% Janus @ 1,152 sessions</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">28.2 MIOPS</span><span class="kpi-lbl">GPU 4K Random Reads</span><span class="kpi-sub">vs 20.6 MIOPS (42.4 CPU cores)</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mflashkv-arch" aria-label="Enlarge the MFlashKV system architecture figure">
+                  <img src="/images/about_mflashkv.png" alt="MFlashKV system architecture showing Serving GPU with 2-layer lookahead, Global Exact-LRU cache planner, GPU-driven I/O engine and disaggregated NVMe SSD pool" width="1550" height="434" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> MFlashKV architecture — 2-layer lookahead, Global Exact-LRU cache planner, and GPU-driven I/O engine streaming 4 KiB pages from disaggregated NVMe SSDs <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mflashkv-proto" aria-label="Enlarge the MFlashKV split issue and finish RDMA-NVMe protocol diagram">
+                  <img src="/images/mflashkv_io.png" alt="MFlashKV two-stage split issue and finish RDMA-NVMe sequence diagram showing direct SQE writes, doorbell ringing and zero remote CPU involvement" width="1219" height="855" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> Split <code>issue</code> / <code>finish</code> RDMA–NVMe protocol — GPUs write NVMe SQEs and ring doorbells directly across the fabric with zero remote CPU overhead and no resident poller <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <div class="ln ln--block viz-card" data-viz="mflashkv-io">
+              <div class="viz-head">
+                <span class="viz-title">interactive · rdma–nvme split i/o</span>
+                <span class="viz-sub">4-lane hardware timeline · GPU · RDMA · NVMe SQ/CQ · SSDs</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="SSD offloading strategy">
+                    <button class="viz-btn" type="button" data-viz-mode="mflashkv" aria-pressed="true">MFlashKV (Split I/O)</button>
+                    <button class="viz-btn" type="button" data-viz-mode="janus" aria-pressed="false">Janus (Speculative d=1)</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Why Host-DRAM Offload &amp; Speculative SSD Fetch Hit a Wall</h2>
+              <p>On 3T-class sparse MoE models like <a href="#paper-m4" data-open="paper:m4">MiniMax-M4</a>, model weights occupy the vast majority of accelerator HBM, capping concurrency when full KV histories stay on-chip. Inserting a host-DRAM tier adds high memory BOM and PCIe bottlenecks, while off-the-shelf SSD offloading stalls on three fronts: (1) unaligned KV layouts incur heavy NVMe read amplification; (2) speculative layer prefetchers (such as Janus) mispredict <strong>12.4–18%</strong> of blocks at the median (up to <strong>54%</strong> on worst layers), triggering a second exact indexer pass and blocking critical-path fix-up reads (<strong>23.4%</strong> of decode time); and (3) CPU-mediated NVMe dispatch saturates 40+ host cores well below SSD array bandwidth.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Three-Layer Model–Storage Co-Design</h2>
+              <ul class="note-list">
+                <li><b>Model–Storage Contract (with MSA2):</b> Trained 2-layer lookahead resolves exact block IDs one full layer early with zero speculative misses; 4× Softmax Pool FP4 indexing shrinks per-page index state <strong>14.2×</strong> (<code>4,096 B → 288 B</code>) so the entire index stays in HBM; and 16-token Shared-KV MQA aligns 1:1 with a <code>4 KiB</code> NVMe block (<code>1 cache miss = 1 SSD read</code>).</li>
+                <li><b>Global Exact-LRU HBM Planner:</b> Replaces rigid per-layer KV partitions with a single globally shared exact-LRU pool across all layers and sessions — lifting worst-layer hit rate from <strong>85.2% → 89.3%</strong> and cutting busiest-layer SSD reads by <strong>30%</strong> — paired with prefill tail Top-k union warm-up so step 0 starts warm.</li>
+                <li><b>Zero-CPU Split <code>issue</code> / <code>finish</code> Engine:</b> Implemented natively on both <strong>CUDA SM90+</strong> (DOCA GPUNetIO over RoCEv2) and <strong>Ascend 950 AIV</strong> (UDMA/URMA) talking to <code>mflashkv_target.ko</code>. Separating submission (<code>issue</code>) from completion (<code>finish</code>) across layer <code>ℓ − 1</code> compute removes resident polling warps, stays 100% CUDA Graph / ACL Graph replayable, and sustains <strong>28.2 MIOPS</strong> 4K random reads with zero remote storage CPU overhead.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block bar-card bar-card--wide">
+              <div class="bar-card-title"><span>MiniMax-M4 Serving Throughput @ ≤25 ms Median TPOT</span><span>tok / s</span></div>
+              <div class="bar-row bar-row--green bar-row--hi"><span class="bar-lbl">MFlashKV (Disagg. SSD)</span><div class="bar-track"><div class="bar-fill" style="--pct:100%"></div></div><span class="bar-val">53.8K (1.39×)</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">DRAM Offload</span><div class="bar-track"><div class="bar-fill" style="--pct:79.7%"></div></div><span class="bar-val">42.9K (1.11×)</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">All-HBM</span><div class="bar-track"><div class="bar-fill" style="--pct:72.1%"></div></div><span class="bar-val">38.8K (1.00×)</span></div>
+              <div class="bar-row bar-row--purple"><span class="bar-lbl">HiCache</span><div class="bar-track"><div class="bar-fill" style="--pct:71.7%"></div></div><span class="bar-val">38.6K (0.99×)</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Agentic Quality &amp; Accuracy Preservation</h2>
+              <p>On long-horizon coding trajectories (DeepSWE at 294K–440K context), serving MiniMax-M4 with MFlashKV’s trained lookahead and FP4 compressed index achieves <strong>43.48%</strong> pass rate versus <strong>40.22%</strong> for the baseline — confirming that model–storage co-design eliminates critical-path SSD stalls without degrading frontier agentic reasoning.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>MiniMax Sparse Attention 2</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax-M4 Technical Report</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PAPER 3: M4 ═══════════════════════ -->
+        <section class="view" id="paper-m4" data-view="paper" data-slug="m4" data-path="~/publications" data-prompt="cat publications/m4.md" data-title="MiniMax-M4 Technical Report">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/m4.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">Technical Report · Dec 2026</span>
+                <span class="badge badge--new">new</span>
+                <span class="badge badge--topic">foundation model</span>
+                <span class="badge badge--topic">MoE · 2.74T</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MiniMax-M4: Scaling Model Intelligence Under Compute Constraints</span></h1>
+              <p class="post-au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://github.com/MiniMax-AI/MiniMax-M4/blob/main/docs/MiniMax_M4_Technical_Report.pdf">Technical Report (PDF)</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MiniMax-M4">GitHub</a>
+                <a class="btn-pill" href="#paper-msa2" data-open="paper:msa2">MSA2 Attention Paper →</a>
+                <a class="btn-pill" href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV Storage Paper →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib m4">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--amber">
+              <span class="post-tldr-label">tldr</span>
+              <p>MiniMax-M4 is an open-weight, natively multimodal <strong>2.74T-total / 66B-active MoE</strong> with a <strong>1M-token</strong> context window built for heterogeneous accelerator fleets. By pairing <a href="#paper-msa2" data-open="paper:msa2">MSA2</a> with SSD-backed <a href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV</a> and a Scale-Out → Scale-In RL pipeline, M4 advances the open-weight agentic frontier while serving faster on Ascend 950DT than smaller peers on GB300.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--amber"><span class="kpi-val">2.74T / 66B</span><span class="kpi-lbl">Total / Active Params</span><span class="kpi-sub">natively multimodal MoE</span></div>
+              <div class="kpi kpi--green"><span class="kpi-val">1,589 tps</span><span class="kpi-lbl">Per-Chip Decode (950DT)</span><span class="kpi-sub">at 100 tps/user · 0.5× HBM vs GB300</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">1M tokens</span><span class="kpi-lbl">Native Context Window</span><span class="kpi-sub">MSA2 + MFlashKV SSD offload</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">28 → 1</span><span class="kpi-lbl">Scale-Out → MOPD Scale-In</span><span class="kpi-sub">domain RL experts consolidated</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="m4-bench" aria-label="Enlarge the MiniMax-M4 benchmark and throughput figure">
+                  <img src="/images/about_m4.png" alt="MiniMax-M4 core agentic benchmark scores and Ascend 950DT vs GB300 decoding throughput" width="1600" height="774" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> Agentic benchmark leadership among open-weight models and Ascend 950DT serving Pareto curve (1,589 tps/chip) <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="m4-rl" aria-label="Enlarge the MiniMax-M4 post-training RL scaling overview">
+                  <img src="/images/m4_rl.png" alt="Overview of MiniMax-M4 post-training: 28 domain-specialized RL experts consolidated via MOPD with non-saturating RL compute scaling" width="1500" height="561" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> Scale-Out (28 domain RL experts) → Scale-In (MOPD consolidation) → Scale-Up RL compute curve <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>The Hardware &amp; RL Scaling Constraint</h2>
+              <p>Frontier agentic workloads stress both memory and compute simultaneously: multi-trillion-parameter weights fill HBM, leaving little room for long-horizon KV caches, while diverse accelerators differ sharply in HBM capacity, memory bandwidth, and peak FLOPs (Ascend 950DT carries 0.5× the HBM capacity and bandwidth of GB300). On the post-training side, scaling RL across coding, science, design, computer use, and finance inside a single monolithic loop creates severe iteration bottlenecks.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Model–System–Hardware Co-Design</h2>
+              <ul class="note-list">
+                <li><b>MSA2 + MFlashKV SSD Offloading:</b> Every attention layer uses <a href="#paper-msa2" data-open="paper:msa2">MSA2</a>. Its 2-layer lookahead and 4 KB FP8 16-token blocks let <a href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV</a> issue GPU-driven asynchronous local/remote SSD reads without per-I/O CPU intervention, keeping HBM residency bounded to the active working set.</li>
+                <li><b>Architecture &amp; Training Recipe:</b> Combines MSA2 with Muon optimization (adapted update scaling and 10-step matrix orthogonalization), block-wise expert-choice routing for visual tokens (avoiding vision token routing collapse), and 4×/8× visual patch fusion for images and video.</li>
+                <li><b>Scale-Out → Scale-In RL (MOPD):</b> Post-training scales out across multiple clusters with <code>MSynth</code> task synthesis and domain experts to train <strong>28 specialized RL experts</strong> in parallel, then scales in via <strong>Multi-Teacher On-Policy Distillation (MOPD)</strong> to unify capabilities into one checkpoint without sacrificing specialized peak performance.</li>
+                <li><b>Inference &amp; Domestic Silicon Stack:</b> Fuses RMSNorm, RoPE, FP8 quantization, and KV writes into TP GEMMs, pairs attention–FFN disaggregation (AFD) with power-aware tuning, and runs <strong>Fast MegaEngine</strong> for low-latency serving.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block viz-card" data-viz="m4-system">
+              <div class="viz-head">
+                <span class="viz-title">interactive · m4 architecture flow</span>
+                <span class="viz-sub">toggle serving memory hierarchy vs RL consolidation</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="M4 system view">
+                    <button class="viz-btn" type="button" data-viz-mode="serving" aria-pressed="true">Serving: MSA2 + MFlashKV</button>
+                    <button class="viz-btn" type="button" data-viz-mode="rl" aria-pressed="false">RL: Scale-Out → MOPD</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>MFlashKV</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PAPER 3: MSA ═══════════════════════ -->
         <section class="view" id="paper-msa" data-view="paper" data-slug="msa" data-path="~/publications" data-prompt="cat publications/msa.md" data-title="MiniMax Sparse Attention">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="msa" aria-label="Enlarge the MiniMax Sparse Attention figure">
-              <img src="/images/about_msa.png" alt="Per-token attention FLOPs and benchmark scores" width="844" height="612" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Per-token attention FLOPs and benchmark scores <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">arXiv 2026</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>MiniMax Sparse Attention</span></div>
-          <div class="ln ln--txt ln--au"><b>Xunhao Lai</b>, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu,</div>
-          <div class="ln ln--txt ln--au">Lunbin Zeng, Xiaolong Li, Haohai Sun, Haichao Zhu, Vito Zhang,</div>
-          <div class="ln ln--txt ln--au">Jinkai Hu, Jiayao Li, Rui Gao, Zekun Li, Songquan Zhu, Jingkai</div>
-          <div class="ln ln--txt ln--au">Zhou, Pengyu Zhao</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">MSA powers MiniMax M3, a native multimodal ~428B-parameter</div>
-          <div class="ln ln--txt ln--ab">model with 1M context. Built on GQA, it substantially reduces</div>
-          <div class="ln ln--txt ln--ab">long-context attention cost while preserving model quality,</div>
-          <div class="ln ln--txt ln--ab">delivering practical million-token inference speedups in both</div>
-          <div class="ln ln--txt ln--ab">prefilling and decoding.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2606.13392">arXiv</a><a href="https://github.com/MiniMax-AI/MSA">code</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF</a><button class="cp js-only" type="button" data-cmd="bib msa">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>Enhancing Linear Attention</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>The MiniMax-M2 Series</span></button>
-          </div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv 2026</span>
+                <span class="badge badge--role">First Author</span>
+                <span class="badge badge--topic">sparse attention</span>
+                <span class="badge badge--topic">1M context</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MiniMax Sparse Attention</span></h1>
+              <p class="post-au"><b>Xunhao Lai</b>, Weiqi Xu, Yufeng Yang, Qiaorui Chen, Yang Xu, Lunbin Zeng, Xiaolong Li, Haohai Sun, Haichao Zhu, Vito Zhang, Jinkai Hu, Jiayao Li, Rui Gao, Zekun Li, Songquan Zhu, Jingkai Zhou, Pengyu Zhao</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2606.13392">arXiv:2606.13392</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MSA">GitHub</a>
+                <a class="btn-pill" href="https://huggingface.co/MiniMaxAI/MiniMax-M3">HF (MiniMax-M3)</a>
+                <a class="btn-pill" href="#paper-msa2" data-open="paper:msa2">Next gen: MSA2 →</a>
+                <a class="btn-pill btn-pill--green" href="#project-msa-kernels" data-open="project:msa-kernels">Kernel Repo →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib msa">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>MSA attaches a lightweight, KL-trained block selector directly to Grouped-Query Attention, cutting per-token attention compute by <strong>28.4× at 1M context</strong> while matching dense full-attention training dynamics across a 3T-token trajectory and powering the ~428B multimodal <strong>MiniMax-M3</strong> model.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">28.4×</span><span class="kpi-lbl">Attention FLOPs Reduction</span><span class="kpi-sub">per token at 1M context</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">~428B</span><span class="kpi-lbl">Deployed in MiniMax-M3</span><span class="kpi-sub">native multimodal · 1M window</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">128 tok</span><span class="kpi-lbl">Per-GQA-Group Blocks</span><span class="kpi-sub">independent group Top-k selection</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">3T tokens</span><span class="kpi-lbl">Loss-Matched Pre-training</span><span class="kpi-sub">indistinguishable from full attn</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="msa-flops" aria-label="Enlarge the MSA FLOPs reduction figure">
+                  <img src="/images/about_msa.png" alt="Per-token attention FLOPs scaling from 32K to 1M tokens showing 28.4x reduction" width="844" height="612" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> Per-token attention FLOPs across 32K → 1M context: 28.4× compute reduction at 1M tokens <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="msa-arch" aria-label="Enlarge the MSA two-branch architecture diagram">
+                  <img src="/images/msa_arch.png" alt="MSA two-branch GQA architecture showing Index Branch block max-pooling and per-query-group sparse attention masks" width="1500" height="691" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> Two-branch GQA design — lightweight Index Branch selects independent Top-k blocks per query group <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>The Long-Context Scaling Trade-Off</h2>
+              <p>Agentic coding and web workflows routinely push sequences toward 1M tokens, where quadratic softmax attention dominates both prefill and decode latency. Hybrid linear/sliding-window layers alter full-attention retrieval semantics, whereas post-hoc sparse masks miss tokens that models never learned to route sparsely. MSA asks whether a native, trainable block-sparse selector can plug straight into standard GQA without destabilizing large-scale pre-training.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Two-Branch GQA Architecture &amp; Training Stability</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">step 1</span><span class="flow-name">Block Scoring</span><span class="flow-desc">1 index query per GQA group, 1 shared index key; max logit per 128-tok block.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">step 2</span><span class="flow-name">Top-k + Local</span><span class="flow-desc">Independent Top-k block indices per group; current local block always forced.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">step 3</span><span class="flow-name">KV-Outer Main</span><span class="flow-desc">Exact softmax over selected KV blocks; KV-outer kernels amortize HBM loads.</span></div>
+                <div class="flow-node flow-node--purple"><span class="flow-step">step 4</span><span class="flow-name">Detached KL</span><span class="flow-desc">Two-stage warmup + stop-gradient confines auxiliary KL loss to index projections.</span></div>
+              </div>
+              <p>Because Top-k block selection is non-differentiable, MSA trains the Index Branch as a pure selector using a KL alignment loss against the Main Branch’s attention distribution over selected tokens. Detaching the indexer input prevents auxiliary gradients from interfering with the main backbone, letting both native sparse pre-training (<code>MSA-PT</code>) and dense-to-sparse continued training (<code>MSA-CPT</code>) converge cleanly.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Empirical Takeaways</h2>
+              <p>At the 109B-MoE controlled ablation scale over 3T tokens, native sparse pre-training tracks the dense GQA baseline almost identically in LM loss and gradient norms while preserving quality across reasoning, multimodal, and agentic benchmarks. Notably, <code>MSA-PT</code> often edges ahead on math, video, and long-context retrieval — demonstrating that models benefit from learning sparse routing end-to-end. The remaining hardware bottlenecks uncovered here (GQA reuse limits, 128-token block coarseness, and decode-time KV transfer stalls) directly motivated <a href="#paper-msa2" data-open="paper:msa2">MSA2</a>.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>MiniMax-M4 Technical Report</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>Enhancing Linear Attention (RLA)</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PAPER 4: RLA ═══════════════════════ -->
+        <section class="view" id="paper-rla" data-view="paper" data-slug="rla" data-path="~/publications" data-prompt="cat publications/rla.md" data-title="Enhancing Linear Attention with Residual Learning">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/rla.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">EMNLP 2026</span>
+                <span class="badge badge--role">First Author</span>
+                <span class="badge badge--topic">linear attention</span>
+                <span class="badge badge--topic">architecture</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>Enhancing Linear Attention with Residual Learning</span></h1>
+              <p class="post-au"><b>Xunhao Lai</b>, Jialiang Kang, Jianqiao Lu, Pengyu Zhao, Tong Lin</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2509.25223">arXiv:2509.25223</a>
+                <a class="btn-pill" href="https://aclanthology.org/2026.emnlp-main.2394/">ACL Anthology</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib rla">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>Prevalent linear-attention variants collapse into a historical state prediction plus a single-token correction, capping associative recall. <strong>Residual Linear Attention (RLA)</strong> and its delta-rule instantiation (<strong>RDN</strong>) attach an explicit auxiliary residual-fitting state with adaptive gating and residual clipping, improving language modeling and recall while preserving strict <code>O(N)</code> scaling.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--blue"><span class="kpi-val">O(N)</span><span class="kpi-lbl">Time &amp; Memory Complexity</span><span class="kpi-sub">fused chunkwise linear kernels</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">S<sub>t</sub> + R<sub>t</sub></span><span class="kpi-lbl">Dual Recurrent States</span><span class="kpi-sub">base prediction + residual fit</span></div>
+              <div class="kpi kpi--green"><span class="kpi-val">α · β · γ</span><span class="kpi-lbl">Adaptive Gates + Clip</span><span class="kpi-sub">stable correction in RDN</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="rla-arch" aria-label="Enlarge the RLA architecture figure">
+                <img src="/images/about_rla.png" alt="Residual linear attention block with dashed residual path, Clip module, and alpha, beta, gamma gates" width="1228" height="988" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Residual Linear Attention / Residual Delta Net block showing the dashed residual-fitting path, clipping block, and <code>α, β, γ</code> gates <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>The Prediction–Correction Bottleneck</h2>
+              <p>Linear attention replaces softmax’s growing KV cache with a fixed-size matrix state, enabling linear-time training and constant-memory decoding. Yet when written in prediction–correction form, standard gated linear attention and delta-rule models update their state using only the current token’s instantaneous error. That single-step update leaves systematic prediction residuals uncorrected across time, explaining why linear models still trail softmax Transformers on multi-query associative recall.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Auxiliary Residual State &amp; Residual Delta Net (RDN)</h2>
+              <ul class="note-list">
+                <li><b>Explicit Residual Accumulation (RLA):</b> Alongside the base recurrent state <code>S<sub>t</sub></code>, RLA maintains a companion recurrent state <code>R<sub>t</sub></code> dedicated solely to fitting the residual errors left behind by the base predictor.</li>
+                <li><b>Adaptive Gating &amp; Residual Clipping (RDN):</b> Extending the delta rule, RDN introduces a dedicated residual gate <code>γ</code> alongside decay <code>α</code> and write rate <code>β</code>, paired with explicit error clipping (<code>Clip</code>) to bound outlier residuals and stabilize deep recurrent dynamics.</li>
+                <li><b>Hardware-Friendly Execution:</b> Both states share the same chunkwise parallel scan formulation, reusing optimized linear-attention kernels without introducing quadratic operations.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block viz-card" data-viz="rla-sim">
+              <div class="viz-head">
+                <span class="viz-title">interactive · state dynamics</span>
+                <span class="viz-sub">single-token update vs dual-state residual correction</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Linear attention variant">
+                    <button class="viz-btn" type="button" data-viz-mode="rla" aria-pressed="true">RLA / RDN (Dual State)</button>
+                    <button class="viz-btn" type="button" data-viz-mode="base" aria-pressed="false">Base Linear Attn</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Key Takeaways</h2>
+              <p>Across standard language modeling benchmarks and recall-intensive probes, both RLA and RDN consistently outperform their underlying linear-attention baselines and modern recurrent competitors. Treating state compression as iterative residual refinement provides a principled knob to narrow the quality gap to full Transformers without giving up linear scaling.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>MiniMax Sparse Attention</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>FlexPrefill</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PAPER 5: FLEXPREFILL ═══════════════════════ -->
+        <section class="view" id="paper-flexprefill" data-view="paper" data-slug="flexprefill" data-path="~/publications" data-prompt="cat publications/flexprefill.md" data-title="FlexPrefill">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/flexprefill.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--oral">ICLR 2025 · Oral (1.77%)</span>
+                <span class="badge badge--role">First Author</span>
+                <span class="badge badge--topic">sparse attention</span>
+                <span class="badge badge--topic">inference</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>FlexPrefill: A Context-Aware Sparse Attention Mechanism for Efficient Long-Sequence Inference</span></h1>
+              <p class="post-au"><b>Xunhao Lai</b>, Jianqiao Lu, Yao Luo, Yiyuan Ma, Xun Zhou</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2502.20766">arXiv:2502.20766</a>
+                <a class="btn-pill" href="https://openreview.net/forum?id=OfjIlbelrT">OpenReview</a>
+                <a class="btn-pill" href="https://github.com/bytedance/FlexPrefill">GitHub</a>
+                <a class="btn-pill btn-pill--green" href="#project-flexprefill-code" data-open="project:flexprefill-code">Code Walkthrough →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib flexprefill">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--amber">
+              <span class="post-tldr-label">tldr</span>
+              <p>Static sparse masks treat every prompt and attention head identically, wasting FLOPs on easy heads while degrading retrieval on dynamic ones. <strong>FlexPrefill</strong> selects both the sparse pattern (Vertical-Slash vs Block-Sparse) and the exact per-head compute budget online at prefill time — zero retraining required.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--amber"><span class="kpi-val">ICLR Oral</span><span class="kpi-lbl">Top 1.77% Selection</span><span class="kpi-sub">ICLR 2025</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">JSD &lt; τ</span><span class="kpi-lbl">Online Pattern Switch</span><span class="kpi-sub">Vertical-Slash ↔ Block-Sparse</span></div>
+              <div class="kpi kpi--green"><span class="kpi-val">Σ p ≥ γ</span><span class="kpi-lbl">Adaptive Per-Head Budget</span><span class="kpi-sub">cumulative attention mass</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">0 steps</span><span class="kpi-lbl">Training-Free Patch</span><span class="kpi-sub">Triton · HF &amp; vLLM ready</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="flexprefill-main" aria-label="Enlarge the FlexPrefill accuracy versus throughput figure">
+                <img src="/images/about_flexprefill.jpg" alt="Accuracy versus throughput quadrants across LLaMA, GLM, Yi and Qwen showing FlexPrefill in the high-efficiency zone" width="952" height="657" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Accuracy vs. throughput across LLaMA, GLM, Yi, and Qwen — FlexPrefill consistently occupies the upper-right high-efficiency quadrant over FlashAttention, MInference, and StreamingLLM <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Why Fixed Offline Patterns Break Down</h2>
+              <p>During long-context prefill (64K–128K+ tokens), attention compute grows quadratically. Earlier acceleration methods either hard-code sink-plus-window masks (StreamingLLM) or search one offline sparse pattern per head on a small calibration set (MInference). In practice, attention sparsity shifts substantially across prompts and query depths: forcing a rigid budget either drops critical retrieval tokens on hard inputs or overspends compute on concentrated heads.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Two-Stage Online Adaptation</h2>
+              <ul class="note-list">
+                <li><b>Query-Aware Sparse Pattern Determination:</b> Using a lightweight representative query probe, FlexPrefill compares the head’s block-level attention distribution against a predefined Vertical-Slash approximation via <strong>Jensen–Shannon divergence (JSD)</strong>. Heads with <code>JSD &lt; τ</code> stay on fast Vertical-Slash indexing; heads with <code>JSD ≥ τ</code> switch dynamically to query-specific Block-Sparse selection.</li>
+                <li><b>Cumulative-Attention Index Selection:</b> Instead of fixing a static top-k across all heads, FlexPrefill ranks candidate blocks (or vertical/slash lines) and retains only the minimal set whose cumulative attention probability reaches threshold <code>γ</code> (bounded by <code>min_budget</code> / <code>max_budget</code>). Sharp heads run ultra-sparse; diffuse heads automatically receive a larger budget.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block viz-card" data-viz="flexprefill-sim">
+              <div class="viz-head">
+                <span class="viz-title">interactive · dynamic block sparsity</span>
+                <span class="viz-sub">switch head pattern &amp; γ threshold, hover rows to inspect</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Head pattern">
+                    <button class="viz-btn" type="button" data-viz-mode="vs" aria-pressed="true">Vertical-Slash</button>
+                    <button class="viz-btn" type="button" data-viz-mode="bs" aria-pressed="false">Block-Sparse</button>
+                  </div>
+                  <div class="viz-seg" role="group" aria-label="Cumulative threshold gamma">
+                    <button class="viz-btn" type="button" data-viz-param="0.90" aria-pressed="true">γ=0.90</button>
+                    <button class="viz-btn" type="button" data-viz-param="0.95" aria-pressed="false">γ=0.95</button>
+                    <button class="viz-btn" type="button" data-viz-param="0.99" aria-pressed="false">γ=0.99</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Results &amp; Practical Impact</h2>
+              <p>Implemented as fused Triton kernels with drop-in <code>patch_model()</code> hooks for Hugging Face Transformers and vLLM, FlexPrefill outperforms prior static sparse prefill baselines on both speed and accuracy across LLaMA, GLM, Yi, and Qwen backbones — shifting the speed–quality Pareto frontier firmly into the high-efficiency zone without modifying model weights.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Enhancing Linear Attention (RLA)</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>The MiniMax-M2 Series</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PAPER 6: M2 ═══════════════════════ -->
         <section class="view" id="paper-m2" data-view="paper" data-slug="m2" data-path="~/publications" data-prompt="cat publications/m2.md" data-title="The MiniMax-M2 Series">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/m2.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="m2" aria-label="Enlarge the MiniMax-M2 figure">
-              <img src="/images/about_m2.png" alt="Benchmark comparison of M2.7, M2.5 and other models" width="488" height="412" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Benchmark comparison of M2.7, M2.5 and other models <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">arXiv 2026</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</span></div>
-          <div class="ln ln--txt ln--au">MiniMax Team, <b>Xunhao Lai</b>, et al.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">The MiniMax-M2 series is a Mixture-of-Experts LLM family for</div>
-          <div class="ln ln--txt ln--ab">agentic deployment, combining agent-driven data and scalable</div>
-          <div class="ln ln--txt ln--ab">RL to deliver strong real-world intelligence with only 9.8B</div>
-          <div class="ln ln--txt ln--ab">activated parameters per token.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2605.26494">arXiv</a><a href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF</a><button class="cp js-only" type="button" data-cmd="bib m2">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>MiniMax Sparse Attention</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>Model Merging in Pre-training</span></button>
-          </div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv 2026</span>
+                <span class="badge badge--topic">foundation model</span>
+                <span class="badge badge--topic">agentic MoE</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>The MiniMax-M2 Series: Mini Activations Unleashing Max Real-World Intelligence</span></h1>
+              <p class="post-au">MiniMax Team, <b>Xunhao Lai</b>, et al.</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2605.26494">arXiv:2605.26494</a>
+                <a class="btn-pill" href="https://huggingface.co/MiniMaxAI/MiniMax-M2.7">HF (MiniMax-M2.7)</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib m2">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>Built around the thesis that <em>mini activations can unleash maximum real-world intelligence</em>, the MiniMax-M2 series pairs a compact <strong>9.8B-active / 229.9B-total</strong> fine-grained MoE with executable-workspace data and the Forge agent-native RL stack — reaching frontier coding performance at a fraction of per-step inference compute.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">9.8B</span><span class="kpi-lbl">Activated Parameters</span><span class="kpi-sub">out of 229.9B total · 62 layers</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">56.2</span><span class="kpi-lbl">SWE-Bench Pro (M2.7)</span><span class="kpi-sub">competitive with far larger models</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">256</span><span class="kpi-lbl">Fine-Grained Experts</span><span class="kpi-sub">sigmoid gating · GQA · MTP</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">192K</span><span class="kpi-lbl">Native Context Window</span><span class="kpi-sub">built for multi-turn agent loops</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="m2-main" aria-label="Enlarge the MiniMax-M2 benchmark figure">
+                <img src="/images/about_m2.png" alt="SWE-Bench Pro comparison showing M2.7 (56.2) and M2.5 (55.4) alongside Gemini 3.1 Pro, Sonnet 4.6, Opus 4.6 and GPT 5.4" width="488" height="412" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> SWE-Bench Pro scores across the M2 evolution (M2.5 → M2.7) compared against frontier proprietary systems <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <div class="ln ln--block bar-card">
+              <div class="bar-card-title"><span>SWE-Bench Pro (%) — ~10B active MoE vs frontier systems</span><span>higher is better</span></div>
+              <div class="bar-row bar-row--hi bar-row--green"><span class="bar-lbl">MiniMax-M2.7 (9.8B act.)</span><div class="bar-track"><div class="bar-fill" style="--pct: 93.7%"></div></div><span class="bar-val">56.2</span></div>
+              <div class="bar-row bar-row--hi bar-row--blue"><span class="bar-lbl">MiniMax-M2.5 (9.8B act.)</span><div class="bar-track"><div class="bar-fill" style="--pct: 92.3%"></div></div><span class="bar-val">55.4</span></div>
+              <div class="bar-row"><span class="bar-lbl">Gemini 3.1 Pro</span><div class="bar-track"><div class="bar-fill" style="--pct: 90.3%"></div></div><span class="bar-val">54.2</span></div>
+              <div class="bar-row"><span class="bar-lbl">Sonnet 4.6</span><div class="bar-track"><div class="bar-fill" style="--pct: 95.3%"></div></div><span class="bar-val">57.2</span></div>
+              <div class="bar-row"><span class="bar-lbl">Opus 4.6</span><div class="bar-track"><div class="bar-fill" style="--pct: 95.5%"></div></div><span class="bar-val">57.3</span></div>
+              <div class="bar-row"><span class="bar-lbl">GPT 5.4</span><div class="bar-track"><div class="bar-fill" style="--pct: 96.2%"></div></div><span class="bar-val">57.7</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Backbone &amp; Co-Evolving Agent Stack</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">backbone</span><span class="flow-name">9.8B Active MoE</span><span class="flow-desc">62 layers, 256 fine-grained sigmoid-gated experts, full GQA, 192K context, and Multi-Token Prediction.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">data</span><span class="flow-name">Executable Workspaces</span><span class="flow-desc">Every agentic trajectory grounded in live tool environments and artifact-aligned verification rewards.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">rl &amp; self-evo</span><span class="flow-name">Forge Agent-Native RL</span><span class="flow-desc">Scales long-horizon RL across white-box and black-box scaffolds; M2.7 debugs its own runs and harness.</span></div>
+              </div>
+              <p>Because long-horizon agent workflows execute hundreds of tool steps per task, per-token decoding cost scales directly into production viability. Keeping active parameters under 10B while investing heavily in fine-grained sparsity, verified agent trajectories, and scalable RL allows M2.7 to deliver frontier software engineering and knowledge-work capability at high serving throughput.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>Model Merging in Pre-training (PMA)</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PAPER 7: PMA ═══════════════════════ -->
         <section class="view" id="paper-pma" data-view="paper" data-slug="pma" data-path="~/publications" data-prompt="cat publications/pma.md" data-title="Model Merging in Pre-training of Large Language Models">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/pma.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="pma" aria-label="Enlarge the Model Merging figure">
-              <img src="/images/about_pma.png" alt="Model merging results across dense and MoE models" width="1084" height="906" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Model merging results across dense and MoE models <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">NeurIPS 2025</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>Model Merging in Pre-training of Large Language Models</span></div>
-          <div class="ln ln--txt ln--au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu,</div>
-          <div class="ln ln--txt ln--au">Jianqiao Lu, Ziwen Xu, Mengzhao Chen, Minrui Wang, Shiyi Zhan,</div>
-          <div class="ln ln--txt ln--au">Jin Ma, <b>Xunhao Lai</b>, Deyi Liu, Yao Luo, Xingyan Bin, Hongbin</div>
-          <div class="ln ln--txt ln--au">Ren, Mingji Han, Wenhao Hao, Bairen Yi, LingJun Liu, Bole Ma,</div>
-          <div class="ln ln--txt ln--au">Xiaoying Jia, Xun Zhou, Siyuan Qiao, Liang Xiang, Yonghui Wu</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">This paper comprehensively investigates model merging in</div>
-          <div class="ln ln--txt ln--ab">pre-training, showing that merging constant-learning-rate</div>
-          <div class="ln ln--txt ln--ab">checkpoints improves performance and provides ablation-driven</div>
-          <div class="ln ln--txt ln--ab">insights.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2505.12082">arXiv</a><button class="cp js-only" type="button" data-cmd="bib pma">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>The MiniMax-M2 Series</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>Fira</span></button>
-          </div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">NeurIPS 2025</span>
+                <span class="badge badge--topic">pre-training</span>
+                <span class="badge badge--topic">model merging</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>Model Merging in Pre-training of Large Language Models</span></h1>
+              <p class="post-au">Yunshui Li, Yiyuan Ma, Shen Yan, Chaoyi Zhang, Jing Liu, Jianqiao Lu, Ziwen Xu, Mengzhao Chen, Minrui Wang, Shiyi Zhan, Jin Ma, <b>Xunhao Lai</b>, Deyi Liu, Yao Luo, Xingyan Bin, Hongbin Ren, Mingji Han, Wenhao Hao, Bairen Yi, LingJun Liu, Bole Ma, Xiaoying Jia, Xun Zhou, Siyuan Qiao, Liang Xiang, Yonghui Wu</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2505.12082">arXiv:2505.12082</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib pma">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>Weight-averaging checkpoints taken along the <strong>constant-learning-rate</strong> pre-training stage is far more than a post-hoc trick: across dense and 100B+ MoE runs, pre-training model merging recovers large performance jumps for free and accurately forecasts full learning-rate annealing behavior without paying the annealing compute cost.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--blue"><span class="kpi-val">M → 100B+</span><span class="kpi-lbl">Validated Model Scales</span><span class="kpi-sub">both dense &amp; MoE backbones</span></div>
+              <div class="kpi kpi--green"><span class="kpi-val">0 extra FLOPs</span><span class="kpi-lbl">Annealing Forecast</span><span class="kpi-sub">predicts decay-stage quality early</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">Constant-LR</span><span class="kpi-lbl">Key Operating Regime</span><span class="kpi-sub">cancels high-LR optimization noise</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="pma-main" aria-label="Enlarge the Model Merging weight-space contour figure">
+                <img src="/images/about_pma.png" alt="MMLU landscape in parameter space showing merged constant-LR checkpoint landing in a higher-scoring 68.4 MMLU basin" width="1084" height="906" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Weight-space MMLU contour across pre-training checkpoints — the merged model lands directly inside the central high-accuracy basin (~68.4 MMLU) above individual constant-LR checkpoints <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Why Evaluating Mid-Run Pre-Training Is Expensive</h2>
+              <p>Modern WSD (Warmup–Stable–Decay) pre-training schedules spend most compute at a high constant learning rate where noisy updates mask a checkpoint’s true annealed quality. Running separate learning-rate decay branches for every data mix or architecture ablation burns substantial GPU hours.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Mechanism &amp; Practical Guidelines</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">1. collect</span><span class="flow-name">Constant-LR Trajectory</span><span class="flow-desc">Sample checkpoints spaced along the stable high-LR plateau where weights oscillate around a shared basin.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">2. merge</span><span class="flow-name">Pre-Training Averaging</span><span class="flow-desc">Linearly average checkpoints (PMA) to cancel stochastic gradient variance and descend into the basin center.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">3. forecast</span><span class="flow-name">Predict Annealing</span><span class="flow-desc">Merged scores reliably rank candidate runs and mirror full cooldown results at negligible compute cost.</span></div>
+              </div>
+              <p>Systematic ablations over merging intervals, checkpoint counts, weighting schemes, and dense vs. MoE scaling establish concrete pre-training recipes — turning checkpoint merging into both a zero-FLOP evaluation proxy during pre-training and a clean way to stabilize training trajectories.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>The MiniMax-M2 Series</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>Fira</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PAPER 8: FIRA ═══════════════════════ -->
         <section class="view" id="paper-fira" data-view="paper" data-slug="fira" data-path="~/publications" data-prompt="cat publications/fira.md" data-title="Fira">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/fira.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="fira" aria-label="Enlarge the Fira figure">
-              <img src="/images/about_fira.jpg" alt="Fira training curves" width="887" height="652" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Fira training curves <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">NeurIPS 2025</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</span></div>
-          <div class="ln ln--txt ln--au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue,</div>
-          <div class="ln ln--txt ln--au">Ye Yuan, Guoren Wang</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Fira is a new training framework for LLMs that achieves</div>
-          <div class="ln ln--txt ln--ab">full-rank training performance while maintaining low-rank</div>
-          <div class="ln ln--txt ln--ab">memory efficiency in both pre-training and fine-tuning.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2410.01623">arXiv</a><a href="https://github.com/xichen-fy/Fira">code</a><button class="cp js-only" type="button" data-cmd="bib fira">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>Model Merging in Pre-training</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>Seed1.5-Thinking</span></button>
-          </div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">NeurIPS 2025</span>
+                <span class="badge badge--topic">optimization</span>
+                <span class="badge badge--topic">memory efficiency</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>Fira: Can We Achieve Full-rank Training of LLMs Under Low-rank Constraint?</span></h1>
+              <p class="post-au">Xi Chen, Kaituo Feng, Changsheng Li, <b>Xunhao Lai</b>, Xiangyu Yue, Ye Yuan, Guoren Wang</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2410.01623">arXiv:2410.01623</a>
+                <a class="btn-pill" href="https://github.com/xichen-fy/Fira">GitHub</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib fira">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>Low-rank methods like LoRA and GaLore save optimizer memory by confining weight updates to a low-rank subspace, sacrificing full-rank expressivity. <strong>Fira</strong> keeps low-rank optimizer states while restoring full-rank weight updates by transferring adaptive optimizer norm-scaling factors onto the orthogonal gradient component.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">Full-Rank</span><span class="kpi-lbl">Weight &amp; Gradient Updates</span><span class="kpi-sub">no low-rank subspace cap</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">Low-Rank</span><span class="kpi-lbl">Optimizer State Memory</span><span class="kpi-sub">same footprint as GaLore</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">Spike Guard</span><span class="kpi-lbl">Norm-Growth Limiter</span><span class="kpi-sub">caps sudden relative norm jumps</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="fira-main" aria-label="Enlarge the Fira gradient decomposition diagram">
+                <img src="/images/about_fira.jpg" alt="Fira decomposition combining low-rank adaptive subspace update g_sub and norm-scaled orthogonal component g_outer for full-rank weight updates" width="887" height="652" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Fira update decomposition: adaptive optimizer state runs in the low-rank subspace (<code>g<sub>sub</sub></code>) while norm-based scaling restores the full-rank orthogonal complement (<code>g<sub>outer</sub></code>) <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Breaking the Low-Rank Subspace Bottleneck</h2>
+              <p>Adaptive optimizers such as Adam consume 2× model weight memory in first- and second-moment buffers. LoRA freezes full weights in favor of low-rank adapters; GaLore projects gradients into a low-rank subspace before updating optimizer states. Both discard the orthogonal gradient component <code>(I − PPᵀ)∇W</code>, constraining optimization to a low-rank manifold.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Norm-Based Scaling &amp; Norm-Growth Limiter</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">branch 1</span><span class="flow-name">Low-Rank Adaptive (g<sub>sub</sub>)</span><span class="flow-desc">Apply Adam inside the projected subspace <code>P ψ(Pᵀ ∇W)</code>, keeping optimizer moments compact.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">branch 2</span><span class="flow-name">Orthogonal Rescue (g<sub>outer</sub>)</span><span class="flow-desc">Observe that Adam’s gradient-norm scaling is consistent across ranks; rescale <code>(I − PPᵀ)∇W</code> by the subspace scaling ratio <code>φ</code>.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">stabilizer</span><span class="flow-name">Norm-Growth Limiter</span><span class="flow-desc">Smooths abrupt relative increases in gradient norm to prevent training loss spikes without manual LR retuning.</span></div>
+              </div>
+              <p>Across both LLM pre-training and fine-tuning benchmarks, Fira acts as a plug-and-play replacement that consistently outperforms LoRA and GaLore and matches — or occasionally exceeds — full-rank Adam while preserving low-rank memory efficiency.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Model Merging in Pre-training (PMA)</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>Seed1.5-Thinking</span></button>
+            </div>
+          </article>
         </section>
 
-        <section class="view" id="paper-seed15" data-view="paper" data-slug="seed15" data-path="~/publications" data-prompt="cat publications/seed15.md" data-title="Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning">
+        <!-- ═══════════════════════ PAPER 9: SEED1.5 ═══════════════════════ -->
+        <section class="view" id="paper-seed15" data-view="paper" data-slug="seed15" data-path="~/publications" data-prompt="cat publications/seed15.md" data-title="Seed1.5-Thinking">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/seed15.md</span></div>
-          <div class="ln ln--block ln--fig">
-            <button class="fig" type="button" data-lb="seed15" aria-label="Enlarge the Seed1.5-Thinking figure">
-              <img src="/images/about_seed15.png" alt="Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high" width="1568" height="896" loading="lazy" fetchpriority="low" decoding="async">
-            </button>
-            <p class="cap"><b>fig.</b> Accuracy on reasoning benchmarks: Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 pro and OpenAI o3-mini-high <span class="js-only">— click to enlarge</span></p>
-          </div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="v">arXiv 2025</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</span></div>
-          <div class="ln ln--txt ln--au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Seed1.5-Thinking reasons before responding, reaching 86.7 on</div>
-          <div class="ln ln--txt ln--ab">AIME 2024, 55.0 on Codeforces and 77.3 on GPQA, and beating</div>
-          <div class="ln ln--txt ln--ab">DeepSeek R1 by 8% in win rate on non-reasoning tasks. It is a</div>
-          <div class="ln ln--txt ln--ab">Mixture-of-Experts model with 20B activated and 200B total</div>
-          <div class="ln ln--txt ln--ab">parameters, trained with large-scale reinforcement learning.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--links"><span class="k">links</span><a href="https://arxiv.org/abs/2504.13914">arXiv</a><button class="cp js-only" type="button" data-cmd="bib seed15">bibtex</button></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-step="-1"><i>‹ prev</i><span>Fira</span></button>
-            <button type="button" class="next" data-step="1"><i>next ›</i><span>FlexPrefill</span></button>
-          </div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv 2025</span>
+                <span class="badge badge--topic">reasoning · RL</span>
+                <span class="badge badge--topic">MoE</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>Seed1.5-Thinking: Advancing Superb Reasoning Models with Reinforcement Learning</span></h1>
+              <p class="post-au">ByteDance Seed, <b>Xunhao Lai</b>, et al.</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2504.13914">arXiv:2504.13914</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib seed15">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p><strong>Seed1.5-Thinking</strong> demonstrates that strong multi-step reasoning and broad general-domain quality do not require massive dense activations: a <strong>20B-active / 200B-total MoE</strong> trained with large-scale reinforcement learning achieves top-tier STEM and coding scores while beating DeepSeek R1 by +8% win rate on non-reasoning tasks.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--purple"><span class="kpi-val">20B / 200B</span><span class="kpi-lbl">Active / Total MoE</span><span class="kpi-sub">compact serving footprint</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">86.7%</span><span class="kpi-lbl">AIME 2024</span><span class="kpi-sub">74.0% on AIME 2025</span></div>
+              <div class="kpi kpi--green"><span class="kpi-val">77.3%</span><span class="kpi-lbl">GPQA Diamond</span><span class="kpi-sub">55.0% Codeforces · 39.9% ARC-AGI</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">+8%</span><span class="kpi-lbl">Non-Reasoning Win Rate</span><span class="kpi-sub">vs DeepSeek R1</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="seed15-main" aria-label="Enlarge the Seed1.5-Thinking benchmark figure">
+                <img src="/images/about_seed15.png" alt="Accuracy on AIME 2024, AIME 2025, Beyond AIME, Codeforces, SWE-bench, GPQA Diamond and ARC-AGI comparing Seed1.5-Thinking vs DeepSeek R1, Gemini 2.5 Pro and o3-mini-high" width="1568" height="896" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Reasoning benchmark breakdown for Seed1.5-Thinking vs. DeepSeek R1, Gemini 2.5 Pro, and OpenAI o3-mini-high <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <div class="ln ln--block bar-card">
+              <div class="bar-card-title"><span>Seed1.5-Thinking Benchmark Profile (%)</span><span>20B activated MoE</span></div>
+              <div class="bar-row bar-row--hi bar-row--blue"><span class="bar-lbl">AIME 2024</span><div class="bar-track"><div class="bar-fill" style="--pct: 86.7%"></div></div><span class="bar-val">86.7%</span></div>
+              <div class="bar-row bar-row--hi bar-row--green"><span class="bar-lbl">GPQA Diamond</span><div class="bar-track"><div class="bar-fill" style="--pct: 77.3%"></div></div><span class="bar-val">77.3%</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">AIME 2025</span><div class="bar-track"><div class="bar-fill" style="--pct: 74.0%"></div></div><span class="bar-val">74.0%</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">Codeforces</span><div class="bar-track"><div class="bar-fill" style="--pct: 55.0%"></div></div><span class="bar-val">55.0%</span></div>
+              <div class="bar-row bar-row--purple"><span class="bar-lbl">Beyond AIME</span><div class="bar-track"><div class="bar-fill" style="--pct: 48.0%"></div></div><span class="bar-val">48.0%</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">SWE-bench</span><div class="bar-track"><div class="bar-fill" style="--pct: 47.0%"></div></div><span class="bar-val">47.0%</span></div>
+              <div class="bar-row bar-row--green"><span class="bar-lbl">ARC-AGI</span><div class="bar-track"><div class="bar-fill" style="--pct: 39.9%"></div></div><span class="bar-val">39.9%</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Key Takeaways</h2>
+              <p>Trained to deliberate via long chain-of-thought before responding, Seed1.5-Thinking pairs a relatively lightweight 20B-active MoE backbone with large-scale RL across verifiable math, competitive coding, STEM, and general tasks. Alongside strong benchmark parity with larger reasoning models (and a notable lead on ARC-AGI at 39.9%), the report releases two tougher evaluation benchmarks — <strong>BeyondAIME</strong> and a refreshed <strong>Codeforces</strong> suite — to counter saturation on standard math competitions.</p>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Fira</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention 2</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PROJECTS INDEX ═══════════════════════ -->
         <section class="view" id="projects" data-view="projects" data-path="~/projects" data-prompt="ls projects/" data-title="Open-source projects">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">ls projects/</span></div>
-          <div class="ln ln--txt"><span class="k">total</span>3 repositories</div>
-          <div class="ln ln--gap"></div>
+          <div class="ln ln--txt"><span class="k">total</span>5 repositories · kernels, storage–model co-design, sparse attention &amp; context parallelism</div>
 
-          <div class="ln ln--block ln--proj" data-open="project:native-sparse-attention-triton">
-            <p class="ph"><span class="y">drwxr-xr-x</span><span class="t"><a href="#project-native-sparse-attention-triton">native-sparse-attention-triton</a></span></p>
-            <p class="d">Implemented the Deepseek Native Sparse Attention kernel using</p>
-            <p class="d">Triton, providing flexible and efficient sparse attention</p>
-            <p class="d">training code.</p>
-            <p class="lnk"><a href="https://github.com/XunhaoLai/native-sparse-attention-triton">GitHub</a></p>
-          </div>
-          <div class="ln ln--gap"></div>
+          <div class="proj-grid">
+            <article class="ln ln--block ln--flush proj-card" data-slug="msa-kernels">
+              <div class="proj-top">
+                <span class="proj-perm">drwxr-xr-x · MiniMax-AI</span>
+                <span class="badge badge--new">MSA v1 &amp; v2</span>
+              </div>
+              <h2 class="proj-title"><a class="card-link" href="#project-msa-kernels" data-open="project:msa-kernels">MiniMax Sparse Attention (MSA)</a></h2>
+              <p class="proj-desc">Production SM100 CUDA / CuTe-DSL kernels for MSA v1 &amp; MSA v2 — varlen sparse attention, Top-k indexing, sparse KL backward, FP8 paged decode, and M4 High-TPS.</p>
+              <div class="proj-tags">
+                <span class="badge badge--role">CUDA / SM100</span>
+                <span class="badge badge--topic">CuTe-DSL</span>
+                <span class="badge badge--stat">BF16 · FP8 · FP4</span>
+              </div>
+              <div class="proj-foot">
+                <a href="https://github.com/MiniMax-AI/MSA">GitHub</a>
+                <a href="#paper-msa2" data-open="paper:msa2">MSA2 paper</a>
+                <a href="#paper-msa" data-open="paper:msa">MSA paper</a>
+                <span class="read-hint">explore →</span>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--proj" data-open="project:flexprefill-code">
-            <p class="ph"><span class="y">drwxr-xr-x</span><span class="t"><a href="#project-flexprefill-code">FlexPrefill</a></span></p>
-            <p class="d">Implemented the FlexPrefill long-text inference acceleration</p>
-            <p class="d">algorithm, offering a flexible and efficient acceleration</p>
-            <p class="d">solution for long context LLMs.</p>
-            <p class="lnk"><a href="https://github.com/bytedance/FlexPrefill">GitHub</a></p>
-          </div>
-          <div class="ln ln--gap"></div>
+            <article class="ln ln--block ln--flush proj-card" data-slug="mflashkv">
+              <div class="proj-top">
+                <span class="proj-perm">drwxr-xr-x · MiniMax-AI</span>
+                <span class="badge badge--new">new · MIT</span>
+              </div>
+              <h2 class="proj-title"><a class="card-link" href="#project-mflashkv" data-open="project:mflashkv">MFlashKV</a></h2>
+              <p class="proj-desc">GPU-driven asynchronous RDMA–NVMe storage engine for sparse-attention KV offloading on CUDA SM90+ (DOCA GPUNetIO) and Ascend 950 (UDMA/URMA) with zero remote CPU overhead.</p>
+              <div class="proj-tags">
+                <span class="badge badge--role">CUDA · Ascend 950</span>
+                <span class="badge badge--topic">RDMA · NVMe</span>
+                <span class="badge badge--stat">28.2 MIOPS · 4 KiB</span>
+              </div>
+              <div class="proj-foot">
+                <a href="https://github.com/MiniMax-AI/MFlashKV">GitHub</a>
+                <a href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV paper</a>
+                <a href="#paper-msa2" data-open="paper:msa2">MSA2</a>
+                <span class="read-hint">explore →</span>
+              </div>
+            </article>
 
-          <div class="ln ln--block ln--proj" data-open="project:ring-sliding-window-attention">
-            <p class="ph"><span class="y">drwxr-xr-x</span><span class="t"><a href="#project-ring-sliding-window-attention">ring-sliding-window-attention</a></span></p>
-            <p class="d">Implemented the Ring Attention algorithm for Sliding Window</p>
-            <p class="d">Attention, enabling context-parallel training for long</p>
-            <p class="d">sequences.</p>
-            <p class="lnk"><a href="https://github.com/XunhaoLai/ring-sliding-window-attention">GitHub</a></p>
+            <article class="ln ln--block ln--flush proj-card" data-slug="native-sparse-attention-triton">
+              <div class="proj-top">
+                <span class="proj-perm">drwxr-xr-x · XunhaoLai</span>
+                <span class="badge badge--stat"><b>varlen</b> train + infer</span>
+              </div>
+              <h2 class="proj-title"><a class="card-link" href="#project-native-sparse-attention-triton" data-open="project:native-sparse-attention-triton">native-sparse-attention-triton</a></h2>
+              <p class="proj-desc">End-to-end Triton implementation of Native Sparse Attention (NSA): block compression, compressed attention + Top-k routing, sparse block attention, and a runnable ToyNSALlama model.</p>
+              <div class="proj-tags">
+                <span class="badge badge--role">Triton</span>
+                <span class="badge badge--topic">PyTorch</span>
+                <span class="badge badge--stat">KV cache · varlen</span>
+              </div>
+              <div class="proj-foot">
+                <a href="https://github.com/XunhaoLai/native-sparse-attention-triton">GitHub</a>
+                <span class="read-hint">explore →</span>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush proj-card" data-slug="flexprefill-code">
+              <div class="proj-top">
+                <span class="proj-perm">drwxr-xr-x · bytedance</span>
+                <span class="badge badge--oral">ICLR '25 Oral</span>
+              </div>
+              <h2 class="proj-title"><a class="card-link" href="#project-flexprefill-code" data-open="project:flexprefill-code">FlexPrefill</a></h2>
+              <p class="proj-desc">Official Triton kernels and one-line <code>patch_model()</code> integration for dynamic context-aware sparse prefill in Hugging Face Transformers and vLLM.</p>
+              <div class="proj-tags">
+                <span class="badge badge--role">Triton</span>
+                <span class="badge badge--topic">Transformers · vLLM</span>
+                <span class="badge badge--stat">training-free</span>
+              </div>
+              <div class="proj-foot">
+                <a href="https://github.com/bytedance/FlexPrefill">GitHub</a>
+                <a href="#paper-flexprefill" data-open="paper:flexprefill">paper</a>
+                <span class="read-hint">explore →</span>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush proj-card" data-slug="ring-sliding-window-attention">
+              <div class="proj-top">
+                <span class="proj-perm">drwxr-xr-x · XunhaoLai</span>
+                <span class="badge badge--stat"><b>CP</b> + sink</span>
+              </div>
+              <h2 class="proj-title"><a class="card-link" href="#project-ring-sliding-window-attention" data-open="project:ring-sliding-window-attention">ring-sliding-window-attention</a></h2>
+              <p class="proj-desc">Context-parallel Ring Attention tailored for Sliding Window and StreamingLLM attention with bounded communication rounds and full varlen FlashAttention support.</p>
+              <div class="proj-tags">
+                <span class="badge badge--role">FlashAttention</span>
+                <span class="badge badge--topic">NCCL Ring CP</span>
+                <span class="badge badge--stat">SWA + Sink</span>
+              </div>
+              <div class="proj-foot">
+                <a href="https://github.com/XunhaoLai/ring-sliding-window-attention">GitHub</a>
+                <span class="read-hint">explore + ring sim →</span>
+              </div>
+            </article>
           </div>
         </section>
 
+        <!-- ═══════════════════════ PROJECT 1: MSA KERNELS ═══════════════════════ -->
+        <section class="view" id="project-msa-kernels" data-view="project" data-slug="msa-kernels" data-path="~/projects" data-prompt="cat projects/msa-kernels.md" data-title="MiniMax-AI/MSA">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/msa-kernels.md</span></div>
+          <article class="post post--proj">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--new">open source · MIT</span>
+                <span class="badge badge--role">CUDA · CuTe-DSL · SM100</span>
+                <span class="badge badge--topic">MSA v1 &amp; v2</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MiniMax-AI/MSA</span></h1>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--green" href="https://github.com/MiniMax-AI/MSA">GitHub Repo</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MSA/tree/nv_dev">nv_dev (MSA v2)</a>
+                <a class="btn-pill btn-pill--primary" href="#paper-msa2" data-open="paper:msa2">MSA2 Paper →</a>
+                <a class="btn-pill" href="#paper-msa" data-open="paper:msa">MSA Paper →</a>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">overview</span>
+              <p>Production GPU kernel package powering MiniMax-M3 (MSA v1) and MiniMax-M4 (MSA v2) on NVIDIA Blackwell (SM100). Ships both a Jinja-templated CUDA JIT stack (<code>fmha_sm100</code>) and a CuTe-DSL sparse attention stack covering BF16 training, sparse KL backward, and FP8 / FP4 paged decode.</p>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="proj-msa-arch" aria-label="Enlarge the MSA kernel architecture diagram">
+                <img src="/images/msa_arch.png" alt="MSA two-branch sparse attention architecture and per-group block masks" width="1500" height="691" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Official repository architecture diagram — Index Branch Top-k selection feeding per-group sparse attention kernels <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Kernel Stacks &amp; Public Modules</h2>
+              <div class="post-table-wrap">
+                <table class="post-table">
+                  <thead>
+                    <tr><th scope="col">Module / Stack</th><th scope="col">Target</th><th scope="col">Capabilities</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>msa_v2.indexer</code></td><td>M4 Training (<code>nv_dev</code>)</td><td>Multi-head exp-free scoring, compact 4× compressed <code>KI</code>, FP16/FP32 scores, <code>topk_select</code></td></tr>
+                    <tr><td><code>msa_v2.attention</code></td><td>M4 Training / FP8 Prefill</td><td>Shared-KV MQA sparse forward &amp; deterministic unordered-TopK backward</td></tr>
+                    <tr><td><code>msa_v2.kl</code></td><td>Index Branch Alignment</td><td>Fused sparse KL backward consuming shared <code>topk_lse</code> (supports <code>ignore_local_block</code>)</td></tr>
+                    <tr><td><code>fmha_sm100/csrc</code></td><td>SM100 CUDA JIT</td><td>Dense FMHA + <code>sparse_topk_select</code> indexer compiled on first import</td></tr>
+                    <tr><td><code>fmha_sm100/cute</code></td><td>SM100 CuTe-DSL</td><td>Sparse prefill + paged FP8 / NVFP4 decode via <code>cute.compile</code> &amp; HF <code>kernels</code></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Quickstart · MSA v2 Training Step</h2>
+              <div class="code-card">
+                <div class="code-head">
+                  <span>python · msa_v2 varlen forward + backward + sparse KL</span>
+                  <button class="cp js-only" type="button" data-copy-code>copy</button>
+                </div>
+<pre><code><span class="ck">import</span> torch
+<span class="ck">from</span> msa_v2 <span class="ck">import</span> attention, indexer, kl
+
+cu_q = torch.tensor([<span class="cn">0</span>, <span class="cn">17</span>, <span class="cn">50</span>], device=<span class="cs">"cuda"</span>, dtype=torch.int32)
+cu_kv = torch.tensor([<span class="cn">0</span>, <span class="cn">65</span>, <span class="cn">162</span>], device=<span class="cs">"cuda"</span>, dtype=torch.int32)
+lengths = <span class="cf">dict</span>(cu_seqlens_q=cu_q, cu_seqlens_kv=cu_kv)
+
+<span class="cc"># Shared-KV MQA (Hq=128, Hkv=1, d=256) + 16-head indexer (di=128)</span>
+q  = torch.randn(<span class="cn">50</span>, <span class="cn">128</span>, <span class="cn">256</span>, device=<span class="cs">"cuda"</span>, dtype=torch.bfloat16)
+kv = torch.randn(<span class="cn">162</span>,  <span class="cn">1</span>, <span class="cn">256</span>, device=<span class="cs">"cuda"</span>, dtype=torch.bfloat16)
+qi = torch.randn(<span class="cn">50</span>,  <span class="cn">16</span>, <span class="cn">128</span>, device=<span class="cs">"cuda"</span>, dtype=torch.bfloat16)
+ki = torch.randn(<span class="cn">162</span>,  <span class="cn">1</span>, <span class="cn">128</span>, device=<span class="cs">"cuda"</span>, dtype=torch.bfloat16)
+
+topk_idx, topk_len, topk_lse, _ = indexer.<span class="cf">forward</span>(
+    qi, ki, max_seqlen_q=<span class="cn">33</span>, max_seqlen_kv=<span class="cn">97</span>, sm_scale=<span class="cn">128</span>**<span class="cn">-0.5</span>, **lengths
+)
+out, lse = attention.<span class="cf">forward</span>(q, kv, topk_idx, topk_length=topk_len, return_lse=<span class="ck">True</span>, **lengths)
+dq, dkv  = attention.<span class="cf">backward</span>(q, kv, torch.randn_like(out), out, lse, topk_idx, topk_length=topk_len, **lengths)
+dqi, dki = kl.<span class="cf">backward</span>(q, kv, lse, qi, ki, topk_lse, topk_idx, topk_len, **lengths)</code></pre>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-proj-step="-1"><i>‹ prev</i><span>ring-sliding-window-attention</span></button>
+              <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>MFlashKV</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PROJECT 2: MFLASHKV ═══════════════════════ -->
+        <section class="view" id="project-mflashkv" data-view="project" data-slug="mflashkv" data-path="~/projects" data-prompt="cat projects/mflashkv.md" data-title="MiniMax-AI/MFlashKV">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/mflashkv.md</span></div>
+          <article class="post post--proj">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--new">open source · MIT</span>
+                <span class="badge badge--role">CUDA SM90+ · Ascend 950</span>
+                <span class="badge badge--topic">RDMA · NVMe · IOLink</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MiniMax-AI/MFlashKV</span></h1>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--green" href="https://github.com/MiniMax-AI/MFlashKV">GitHub Repo</a>
+                <a class="btn-pill" href="https://github.com/MiniMax-AI/MFlashKV/blob/main/DESIGN.md">DESIGN.md</a>
+                <a class="btn-pill btn-pill--primary" href="#paper-mflashkv" data-open="paper:mflashkv">MFlashKV Paper →</a>
+                <a class="btn-pill" href="#paper-msa2" data-open="paper:msa2">MSA2 Paper →</a>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">overview</span>
+              <p>Open-source GPU-driven RDMA–NVMe storage engine powering disaggregated SSD KV offloading for MiniMax-M4. Provides a unified <code>mflashkv::IoBatch</code> descriptor and split <code>submit_batches</code> / <code>finish_batches</code> kernels across <strong>CUDA SM90+</strong> (DOCA GPUNetIO over RoCEv2) and <strong>Ascend 950</strong> (UDMA/URMA) with full CUDA Graph / ACL Graph replay support and zero remote storage CPU involvement.</p>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="proj-mflashkv-arch" aria-label="Enlarge the MFlashKV system architecture diagram">
+                <img src="/images/about_mflashkv.png" alt="MFlashKV system architecture connecting Serving GPU, Global Exact-LRU cache planner and GPU-driven I/O engine directly to disaggregated NVMe SSDs" width="1550" height="434" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> End-to-end MFlashKV architecture — Global Exact-LRU cache planner and GPU-driven split <code>submit_batches</code> / <code>finish_batches</code> engine streaming 4 KiB pages from disaggregated SSDs <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Core Components &amp; Headers</h2>
+              <div class="post-table-wrap">
+                <table class="post-table">
+                  <thead>
+                    <tr><th scope="col">Component / Header</th><th scope="col">Layer</th><th scope="col">Role</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>include/mflashkv/batch.hpp</code></td><td>Shared Descriptors</td><td>SDK-free <code>IoBatch</code>, 4 KiB <code>IoRequest</code>, and 64 B-aligned <code>IoStatus</code></td></tr>
+                    <tr><td><code>include/mflashkv/cuda.hpp</code></td><td>CUDA SM90+ (RoCEv2)</td><td>DOCA GPUNetIO <code>IoLink</code>, <code>submit_batches</code> &amp; <code>finish_batches</code> (<code>Fused</code> / <code>Pipelined</code>)</td></tr>
+                    <tr><td><code>include/mflashkv/ascend.hpp</code></td><td>Ascend 950 AIV</td><td>CANN + ACLSHMEM UDMA/URMA <code>IoLink</code> with identical split batch API</td></tr>
+                    <tr><td><code>mflashkv_target.ko</code></td><td>NVMe Storage Target</td><td>Exports raw NVMe SQ/CQ &amp; DMA staging buffers directly to RDMA without CPU per-I/O relay</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Quickstart · Graph-Replayable Split SSD Read (CUDA)</h2>
+              <div class="code-card">
+                <div class="code-head">
+                  <span>cpp · include/mflashkv/cuda.hpp (4 KiB page-aligned split I/O)</span>
+                  <button class="cp js-only" type="button" data-copy-code>copy</button>
+                </div>
+<pre><code><span class="ck">#include</span> <span class="cs">"mflashkv/cuda.hpp"</span>
+
+<span class="cc">// Shared descriptor: device link handle + device-side request view + 64B-aligned status</span>
+mflashkv::IoBatch batch{link.device, {d_items, d_count, capacity}, d_results};
+
+<span class="cc">// Stage 1 (issue): post NVMe SQEs + doorbell over RDMA; returns immediately (no resident poller)</span>
+<span class="ck">int</span> rc = mflashkv::cuda::<span class="cf">submit_batches</span>(d_batches, n_links, stream, mflashkv::Operation::Read);
+
+<span class="cc">// Overlap full layer (ℓ−1) Attention + MoE compute here while SSDs fetch 4 KiB KV pages</span>
+
+<span class="cc">// Stage 2 (finish): poll NVMe CQEs &amp; DMA payloads into HBM; CUDA Graph replayable</span>
+<span class="ck">if</span> (!rc) rc = mflashkv::cuda::<span class="cf">finish_batches</span>(
+    d_batches, n_links, stream, mflashkv::cuda::ReadPolicy::Fused
+);</code></pre>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-proj-step="-1"><i>‹ prev</i><span>MiniMax-AI/MSA</span></button>
+              <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>native-sparse-attention-triton</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PROJECT 3: NSA TRITON ═══════════════════════ -->
         <section class="view" id="project-native-sparse-attention-triton" data-view="project" data-slug="native-sparse-attention-triton" data-path="~/projects" data-prompt="cat projects/native-sparse-attention-triton.md" data-title="native-sparse-attention-triton">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/native-sparse-attention-triton.md</span></div>
-          <div class="ln ln--txt"><span class="v">open source</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>native-sparse-attention-triton</span></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Implemented the Deepseek Native Sparse Attention kernel using</div>
-          <div class="ln ln--txt ln--ab">Triton, providing flexible and efficient sparse attention</div>
-          <div class="ln ln--txt ln--ab">training code.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://github.com/XunhaoLai/native-sparse-attention-triton">GitHub</a></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-proj-step="-1"><i>‹ prev</i><span>ring-sliding-window-attention</span></button>
-            <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>FlexPrefill</span></button>
-          </div>
+          <article class="post post--proj">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--new">open source</span>
+                <span class="badge badge--role">Triton · PyTorch</span>
+                <span class="badge badge--topic">sparse attention</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>native-sparse-attention-triton</span></h1>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--green" href="https://github.com/XunhaoLai/native-sparse-attention-triton">GitHub Repo</a>
+                <a class="btn-pill" href="https://arxiv.org/abs/2502.11089">NSA Paper (arXiv)</a>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">overview</span>
+              <p>Open-source Triton implementation of DeepSeek’s <strong>Native Sparse Attention</strong> covering variable-length (<code>cu_seqlens</code>) training, prefilling, KV-cached decoding, and a drop-in <code>NativeSparseAttention</code> PyTorch module plus runnable <code>ToyNSALlama</code> model.</p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Three-Branch Triton Kernel Pipeline</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">branch 1 · compress</span><span class="flow-name">Block Compression</span><span class="flow-desc"><code>linear_compress</code>, <code>weightedpool_compress</code>, and <code>avgpool_compress</code> fold sliding windows with optional positional embeddings.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">branch 2 · route</span><span class="flow-name">Compressed Attn + Top-k</span><span class="flow-desc"><code>compressed_attention</code> computes coarse global context and extracts <code>topk_idx</code> with forced <code>init_blocks</code> &amp; <code>local_blocks</code>.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">branch 3 · select</span><span class="flow-name">Top-k Sparse Attn</span><span class="flow-desc"><code>topk_sparse_attention</code> gathers selected GQA KV blocks in Triton, paired with FlashAttention sliding window + learnable branch gating.</span></div>
+              </div>
+              <p>Every operator ships with both a readable PyTorch reference (<code>ops.torch</code>) for unit verification and fused varlen Triton kernels (<code>ops.triton</code>) designed for packed batches without padding overhead.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Quickstart · Varlen NSA Operators</h2>
+              <div class="code-card">
+                <div class="code-head">
+                  <span>python · native_sparse_attention.ops</span>
+                  <button class="cp js-only" type="button" data-copy-code>copy</button>
+                </div>
+<pre><code><span class="ck">from</span> native_sparse_attention.ops <span class="ck">import</span> (
+    linear_compress, compressed_attention, topk_sparse_attention
+)
+
+<span class="cc"># 1. Compress KV windows (kernel_size=32, stride=16) over packed varlen batch</span>
+ck, comp_cu = <span class="cf">linear_compress</span>(key, w, cu_seqlens, kernel_size=<span class="cn">32</span>, kernel_stride=<span class="cn">16</span>, pe=pe)
+cv, _       = <span class="cf">linear_compress</span>(value, w, cu_seqlens, kernel_size=<span class="cn">32</span>, kernel_stride=<span class="cn">16</span>, pe=<span class="ck">None</span>)
+
+<span class="cc"># 2. Coarse compressed attention + Top-k block index routing</span>
+comp_out, topk_idx = <span class="cf">compressed_attention</span>(
+    query, ck, cv, kernel_size=<span class="cn">32</span>, kernel_stride=<span class="cn">16</span>,
+    block_size=<span class="cn">64</span>, topk=<span class="cn">16</span>, cu_seqlens=cu_seqlens,
+    compressed_cu_seqlens=comp_cu, init_blocks=<span class="cn">1</span>, local_blocks=<span class="cn">2</span>,
+)
+
+<span class="cc"># 3. Fine-grained sparse attention over selected KV blocks</span>
+sparse_out = <span class="cf">topk_sparse_attention</span>(query, key, value, topk_idx, block_size=<span class="cn">64</span>, cu_seqlens=cu_seqlens)</code></pre>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-proj-step="-1"><i>‹ prev</i><span>MFlashKV</span></button>
+              <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>FlexPrefill</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PROJECT 3: FLEXPREFILL CODE ═══════════════════════ -->
         <section class="view" id="project-flexprefill-code" data-view="project" data-slug="flexprefill-code" data-path="~/projects" data-prompt="cat projects/flexprefill-code.md" data-title="FlexPrefill">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/flexprefill-code.md</span></div>
-          <div class="ln ln--txt"><span class="v">open source</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>FlexPrefill</span></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Implemented the FlexPrefill long-text inference acceleration</div>
-          <div class="ln ln--txt ln--ab">algorithm, offering a flexible and efficient acceleration</div>
-          <div class="ln ln--txt ln--ab">solution for long context LLMs.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://github.com/bytedance/FlexPrefill">GitHub</a></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-proj-step="-1"><i>‹ prev</i><span>native-sparse-attention-triton</span></button>
-            <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>ring-sliding-window-attention</span></button>
-          </div>
+          <article class="post post--proj">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--oral">ICLR 2025 · Oral</span>
+                <span class="badge badge--role">Triton · HF · vLLM</span>
+                <span class="badge badge--topic">inference acceleration</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>bytedance/FlexPrefill</span></h1>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--green" href="https://github.com/bytedance/FlexPrefill">GitHub Repo</a>
+                <a class="btn-pill btn-pill--primary" href="#paper-flexprefill" data-open="paper:flexprefill">Read Paper Note →</a>
+                <a class="btn-pill" href="https://arxiv.org/abs/2502.20766">arXiv:2502.20766</a>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">overview</span>
+              <p>Official code release for FlexPrefill. Exposes both the standalone <code>flex_prefill_attention</code> Triton kernel and a single-call <code>patch_model()</code> wrapper that accelerates long-context prefill (4K–128K+) in Hugging Face Transformers and vLLM without retraining.</p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Integration Layers</h2>
+              <div class="flow-strip">
+                <div class="flow-node"><span class="flow-step">kernel</span><span class="flow-name">flex_prefill_attention</span><span class="flow-desc">Direct <code>(q, k, v, gamma, tau)</code> Triton entry point with configurable <code>min_budget</code> / <code>max_budget</code>.</span></div>
+                <div class="flow-node flow-node--green"><span class="flow-step">drop-in</span><span class="flow-name">patch_model()</span><span class="flow-desc">Monkey-patches attention layers on LLaMA-3.1 and Qwen2 models inside Transformers or vLLM in one line.</span></div>
+                <div class="flow-node flow-node--amber"><span class="flow-step">benchmark</span><span class="flow-name">tests/test_llm.py</span><span class="flow-desc">End-to-end 4K–128K prefill latency harness comparing dense FlashAttention against FlexPrefill.</span></div>
+              </div>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Quickstart · One-Line Transformers Patch</h2>
+              <div class="code-card">
+                <div class="code-head">
+                  <span>python · flex_prefill.patch_model</span>
+                  <button class="cp js-only" type="button" data-copy-code>copy</button>
+                </div>
+<pre><code><span class="ck">from</span> transformers <span class="ck">import</span> AutoModelForCausalLM, AutoTokenizer
+<span class="ck">from</span> flex_prefill <span class="ck">import</span> patch_model
+
+model = AutoModelForCausalLM.<span class="cf">from_pretrained</span>(
+    <span class="cs">"meta-llama/Llama-3.1-8B-Instruct"</span>,
+    torch_dtype=torch.bfloat16,
+    _attn_implementation=<span class="cs">"flash_attention_2"</span>,
+).<span class="cf">cuda</span>()
+
+<span class="cf">patch_model</span>(model, <span class="cs">"flex_prefill"</span>, {
+    <span class="cs">"block_size"</span>: <span class="cn">128</span>,
+    <span class="cs">"flex_prefill_gamma"</span>: <span class="cn">0.9</span>,       <span class="cc"># cumulative attention mass threshold</span>
+    <span class="cs">"flex_prefill_tau"</span>: <span class="cn">0.1</span>,         <span class="cc"># JSD threshold for VS ↔ Block-Sparse</span>
+    <span class="cs">"flex_prefill_min_budget"</span>: <span class="cn">512</span>,
+})
+output_ids = model.<span class="cf">generate</span>(input_ids, max_new_tokens=<span class="cn">64</span>)</code></pre>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-proj-step="-1"><i>‹ prev</i><span>native-sparse-attention-triton</span></button>
+              <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>ring-sliding-window-attention</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ PROJECT 4: RING SWA ═══════════════════════ -->
         <section class="view" id="project-ring-sliding-window-attention" data-view="project" data-slug="ring-sliding-window-attention" data-path="~/projects" data-prompt="cat projects/ring-sliding-window-attention.md" data-title="ring-sliding-window-attention">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/projects</span> %</span> <span class="cmd">cat projects/ring-sliding-window-attention.md</span></div>
-          <div class="ln ln--txt"><span class="v">open source</span></div>
-          <div class="ln ln--txt ln--title"><span data-scramble>ring-sliding-window-attention</span></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt ln--ab">Implemented the Ring Attention algorithm for Sliding Window</div>
-          <div class="ln ln--txt ln--ab">Attention, enabling context-parallel training for long</div>
-          <div class="ln ln--txt ln--ab">sequences.</div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://github.com/XunhaoLai/ring-sliding-window-attention">GitHub</a></div>
-          <div class="ln ln--gap"></div>
-          <div class="ln ln--block pager">
-            <button type="button" data-proj-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
-            <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>native-sparse-attention-triton</span></button>
-          </div>
+          <article class="post post--proj">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--new">open source</span>
+                <span class="badge badge--role">FlashAttention · NCCL</span>
+                <span class="badge badge--topic">context parallelism</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>ring-sliding-window-attention</span></h1>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--green" href="https://github.com/XunhaoLai/ring-sliding-window-attention">GitHub Repo</a>
+                <a class="btn-pill" href="https://github.com/XunhaoLai/ring-sliding-window-attention/blob/main/docs/implementation_details.md">Design Doc</a>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">overview</span>
+              <p>Context-parallel Ring Attention specialized for <strong>Sliding Window Attention</strong> and <strong>StreamingLLM</strong> (sliding window + attention sink tokens). Exploits bounded window locality to cap ring communication at <code>C = min(⌈W/M⌉, cp_size − 1)</code> rounds while supporting both fixed-length and packed <code>cu_seqlens</code> varlen batches.</p>
+            </div>
+
+            <div class="ln ln--block viz-card" data-viz="ring-swa">
+              <div class="viz-head">
+                <span class="viz-title">interactive · ring cp rounds</span>
+                <span class="viz-sub">4-GPU KV circulation synchronized with distributed block masks</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Ring attention mode">
+                    <button class="viz-btn" type="button" data-viz-mode="swa" aria-pressed="true">Ring SWA</button>
+                    <button class="viz-btn" type="button" data-viz-mode="stream" aria-pressed="false">Ring StreamingLLM</button>
+                  </div>
+                  <div class="viz-seg" role="group" aria-label="Communication round">
+                    <button class="viz-btn" type="button" data-viz-param="-1" aria-pressed="true">auto</button>
+                    <button class="viz-btn" type="button" data-viz-param="0" aria-pressed="false">r0</button>
+                    <button class="viz-btn" type="button" data-viz-param="1" aria-pressed="false">r1</button>
+                    <button class="viz-btn" type="button" data-viz-param="2" aria-pressed="false">r2</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="proj-rswa-main" aria-label="Enlarge the Ring Sliding Window Attention diagram">
+                <img src="/images/rswa_main.png" alt="Ring communication between ranks 0 to 4 and the corresponding causal sliding-window block attention mask" width="1176" height="752" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 1</b> Contiguous rank sharding and ring-send KV schedule across causal sliding-window tiles <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Why Sliding Window Simplifies Context Parallelism</h2>
+              <p>Unlike full causal attention — where naive contiguous sharding creates severe load imbalance across ranks — sliding window attention gives almost every query an identical KV compute footprint. Splitting the sequence contiguously across <code>cp_size</code> ranks keeps per-rank compute balanced while limiting communication to only the preceding <code>⌈W/M⌉</code> shards (plus rank 0’s sink slice in StreamingLLM mode), mapped cleanly onto <code>flash_attn</code>’s <code>window_size</code> and <code>causal</code> flags.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>Quickstart · Distributed Ring SWA</h2>
+              <div class="code-card">
+                <div class="code-head">
+                  <span>python · ring_swa.ring_sliding_window_attn</span>
+                  <button class="cp js-only" type="button" data-copy-code>copy</button>
+                </div>
+<pre><code><span class="ck">import</span> torch, torch.distributed <span class="ck">as</span> dist
+<span class="ck">from</span> ring_swa <span class="ck">import</span> ring_sliding_window_attn
+
+cp_group = dist.group.WORLD
+world_size, rank = dist.<span class="cf">get_world_size</span>(), dist.<span class="cf">get_rank</span>()
+
+<span class="cc"># Each rank holds its contiguous local shard [B, M, H, D]</span>
+output = <span class="cf">ring_sliding_window_attn</span>(
+    q, k, v,
+    window_size=<span class="cn">1000</span>,
+    cp_group=cp_group,
+    cp_size=world_size,
+    cp_local_rank=rank,
+    cp_prev_global_rank=(rank - <span class="cn">1</span> + world_size) % world_size,
+    cp_next_global_rank=(rank + <span class="cn">1</span>) % world_size,
+)</code></pre>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-proj-step="-1"><i>‹ prev</i><span>FlexPrefill</span></button>
+              <button type="button" class="next" data-proj-step="1"><i>next ›</i><span>MiniMax-AI/MSA</span></button>
+            </div>
+          </article>
         </section>
 
+        <!-- ═══════════════════════ ARCH / OUT / CONTACT / HELP ═══════════════════════ -->
         <section class="view" id="arch" data-view="arch" data-path="~" data-prompt="viz arch.viz" data-title="Transformer architecture">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">viz arch.viz</span></div>
           <div class="ln ln--block ln--flush">
@@ -548,16 +1878,17 @@
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~</span> %</span> <span class="cmd">help</span></div>
           <div class="ln ln--txt"><span class="k">commands</span></div>
           <div class="ln ln--txt"><span class="kc">about · whoami</span>bio and research focus</div>
-          <div class="ln ln--txt"><span class="kc">pubs · ls publications/</span>every paper with a thumbnail</div>
-          <div class="ln ln--txt"><span class="kc">show &lt;slug&gt;</span>one paper, with its figure</div>
-          <div class="ln ln--txt"><span class="kc">cat publications/&lt;slug&gt;.md</span>same as show</div>
-          <div class="ln ln--txt"><span class="kc">projects · ls projects/</span>open-source repositories</div>
-          <div class="ln ln--txt"><span class="kc">cat projects/&lt;name&gt;</span>one repository, with its links</div>
+          <div class="ln ln--txt"><span class="kc">pubs · ls publications/</span>every paper with summary &amp; filters</div>
+          <div class="ln ln--txt"><span class="kc">show &lt;slug&gt;</span>technical note, figures &amp; interactive diagram</div>
+          <div class="ln ln--txt"><span class="kc">cat publications/&lt;slug&gt;.md</span>same as show (msa2, mflashkv, m4, msa, rla, …)</div>
+          <div class="ln ln--txt"><span class="kc">projects · ls projects/</span>open-source kernel &amp; systems repositories</div>
+          <div class="ln ln--txt"><span class="kc">cat projects/&lt;name&gt;</span>repository architecture &amp; quickstart</div>
           <div class="ln ln--txt"><span class="kc">arch · viz arch.viz</span>interactive transformer diagram</div>
           <div class="ln ln--txt"><span class="kc">contact</span>how to reach me</div>
           <div class="ln ln--txt"><span class="kc">next · prev</span>step through papers or projects</div>
-          <div class="ln ln--txt"><span class="kc">filter &lt;year&gt;</span>all, 2026, 2025</div>
+          <div class="ln ln--txt"><span class="kc">filter &lt;year|topic&gt;</span>all, 2026, 2025, attention, systems, models, training</div>
           <div class="ln ln--txt"><span class="kc">theme &lt;dark|light&gt;</span>switch the colour scheme</div>
+          <div class="ln ln--txt"><span class="kc">lang &lt;en|zh&gt;</span>switch between English and Chinese</div>
           <div class="ln ln--txt"><span class="kc">random</span>open a random paper</div>
           <div class="ln ln--txt"><span class="kc">clear</span>redraw the current view</div>
           <div class="ln ln--gap"></div>
@@ -569,15 +1900,17 @@
           <div class="ln ln--txt"><span class="kc">history · echo · date · uname</span>the usual suspects</div>
           <div class="ln ln--txt"><span class="kc">man &lt;cmd&gt;</span>look a command up in this list</div>
           <div class="ln ln--txt"><span class="kc">theme toggle</span>same as the t key</div>
+          <div class="ln ln--txt"><span class="kc">lang toggle</span>same as the l key</div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt ln--dim">unknown commands print an error — a few are on purpose.</div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--txt"><span class="k">keys</span></div>
-          <div class="ln ln--txt"><span class="kc">j / k · ↑ / ↓</span>walk the explorer</div>
+          <div class="ln ln--txt"><span class="kc">j / k</span>walk the explorer (↑ / ↓ scroll articles)</div>
           <div class="ln ln--txt"><span class="kc">1 – 4</span>jump to a section</div>
           <div class="ln ln--txt"><span class="kc">n / p</span>next / previous paper or project</div>
           <div class="ln ln--txt"><span class="kc">/ or :</span>focus the command line</div>
           <div class="ln ln--txt"><span class="kc">t</span>toggle dark / light</div>
+          <div class="ln ln--txt"><span class="kc">l</span>toggle English / 中文</div>
           <div class="ln ln--txt"><span class="kc">Esc</span>close a figure or the drawer</div>
           <div class="ln ln--txt"><span class="kc">?</span>this page</div>
         </section>
@@ -603,9 +1936,10 @@
       <input id="cmd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command" placeholder="help">
       <div class="chips" id="chips">
         <button type="button" data-cmd="pubs">pubs</button>
-        <button type="button" data-cmd="show msa">show msa</button>
+        <button type="button" data-cmd="show msa2">show msa2</button>
+        <button type="button" data-cmd="show mflashkv">show mflashkv</button>
+        <button type="button" data-cmd="show m4">show m4</button>
         <button type="button" data-cmd="arch">arch</button>
-        <button type="button" data-cmd="contact">contact</button>
         <button type="button" data-cmd="help">help</button>
       </div>
     </div>
@@ -633,6 +1967,7 @@
   </div>
 </dialog>
 
+<script src="/assets/js/i18n.js" defer></script>
 <script src="/assets/js/viz.js" defer></script>
 <script src="/assets/js/terminal.js" defer></script>
 </body>

@@ -23,6 +23,7 @@
   const sparkCtx = spark ? spark.getContext('2d') : null;
   const live = $('#live');
   const themeBtn = $('#theme-toggle');
+  const langBtn = $('#lang-toggle');
   const themeMeta = $('meta[name="theme-color"]');
   const drawerBtn = $('#drawer-open');
   const backdrop = $('#drawer-backdrop');
@@ -48,17 +49,37 @@
   ));
   const token = (name, fallback) => getComputedStyle(root).getPropertyValue(name).trim() || fallback;
 
-  /* ── theme ─────────────────────────────────────────────────────────── */
+  /* ── theme & language ──────────────────────────────────────────────── */
 
   const THEME_KEY = 'xh-theme';
+  const LANG_KEY = 'xh-lang';
   const themeName = () => (root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  const isZh = () => (window.XHI18n ? window.XHI18n.isZh() : root.getAttribute('data-lang') === 'zh');
   let sparkColor = token('--blue', '#79c0ff');
 
   function paintThemeButton() {
     if (!themeBtn) return;
     const t = themeName();
-    themeBtn.textContent = 'theme: ' + t;
-    themeBtn.setAttribute('aria-label', 'Switch to ' + (t === 'light' ? 'dark' : 'light') + ' theme');
+    if (isZh()) {
+      const label = '主题: ' + (t === 'light' ? '浅色' : '深色');
+      themeBtn.textContent = label;
+      themeBtn.setAttribute('aria-label', label + ' — 切换为' + (t === 'light' ? '深色' : '浅色') + '主题');
+    } else {
+      const label = 'theme: ' + t;
+      themeBtn.textContent = label;
+      themeBtn.setAttribute('aria-label', label + ' — switch to ' + (t === 'light' ? 'dark' : 'light') + ' theme');
+    }
+  }
+
+  function paintLangButton() {
+    if (!langBtn) return;
+    if (isZh()) {
+      langBtn.textContent = '语言: 中文';
+      langBtn.setAttribute('aria-label', '语言: 中文 — 切换为英文');
+    } else {
+      langBtn.textContent = 'lang: EN';
+      langBtn.setAttribute('aria-label', 'lang: EN — switch to Chinese');
+    }
   }
 
   function applyTheme(t) {
@@ -77,9 +98,44 @@
     return true;
   }
 
+  function setLang(l) {
+    if (l !== 'en' && l !== 'zh') return false;
+    if (window.XHI18n) window.XHI18n.setLang(l);
+    else {
+      try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* storage unavailable */ }
+      root.setAttribute('data-lang', l);
+      root.setAttribute('lang', l === 'zh' ? 'zh-CN' : 'en');
+    }
+    paintLangButton();
+    paintThemeButton();
+    setFilter();
+    const active = currentKey ? viewByKey.get(currentKey) : null;
+    if (active) syncTitle(active);
+    return true;
+  }
+
   if (themeBtn) {
     themeBtn.addEventListener('click', () => setTheme(themeName() === 'light' ? 'dark' : 'light'));
   }
+  if (langBtn) {
+    langBtn.addEventListener('click', () => {
+      const next = isZh() ? 'en' : 'zh';
+      setLang(next);
+      flash(next === 'zh' ? '语言: 中文' : 'lang: EN', 'note');
+    });
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === THEME_KEY && (e.newValue === 'light' || e.newValue === 'dark')) applyTheme(e.newValue);
+    if (e.key === LANG_KEY && (e.newValue === 'en' || e.newValue === 'zh')) {
+      if (window.XHI18n) window.XHI18n.applyLang(e.newValue);
+      paintLangButton();
+      paintThemeButton();
+      setFilter();
+      const active = currentKey ? viewByKey.get(currentKey) : null;
+      if (active) syncTitle(active);
+    }
+  });
 
   /* ── render timing + sparkline ─────────────────────────────────────── */
 
@@ -252,60 +308,95 @@
     if (hit) cursor = treeItems.indexOf(hit);
   }
 
-  /* ── year filter (publications list) ───────────────────────────────── */
+  /* ── year + topic filters (publications list) ─────────────────────── */
 
   const filterBtns = $$('#filters button');
-  const pubRows = $$('#pubs .ln--paper');
+  const topicBtns = $$('#topic-filters button');
+  const pubRows = $$('#pubs .pub-card');
   const pubCount = $('#pubs-count');
   let filterYear = 'all';
+  let filterTopic = 'all';
 
-  function setFilter(year) {
-    filterYear = year;
-    filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === year)));
+  function setFilter(year, topic) {
+    if (year !== undefined) filterYear = year;
+    if (topic !== undefined) filterTopic = topic;
+    filterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === filterYear)));
+    topicBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.topic === filterTopic)));
     let n = 0;
-    let first = true;
     pubRows.forEach((r) => {
-      const show = year === 'all' || r.dataset.year === year;
+      const okYear = filterYear === 'all' || r.dataset.year === filterYear;
+      const topics = (r.dataset.topic || '').split(/\s+/).filter(Boolean);
+      const okTopic = filterTopic === 'all' || topics.includes(filterTopic);
+      const show = okYear && okTopic;
       r.hidden = !show;
-      r.classList.toggle('is-first', show && first);
       if (show) {
-        first = false;
         n++;
         const idx = $('.idx', r);
-        if (idx) idx.textContent = String(n);
+        if (idx) idx.textContent = String(n).padStart(2, '0');
       }
     });
-    if (pubCount) pubCount.textContent = n + (n === 1 ? ' paper' : ' papers');
+    if (pubCount) {
+      if (isZh()) {
+        pubCount.textContent = (n === pubRows.length)
+          ? n + ' 篇论文'
+          : n + ' / ' + pubRows.length + ' 篇论文';
+      } else {
+        pubCount.textContent = (n === pubRows.length)
+          ? n + (n === 1 ? ' paper' : ' papers')
+          : n + ' / ' + pubRows.length + ' papers';
+      }
+    }
   }
 
   function commandFor(key, view) {
     const base = view.dataset.prompt || key;
-    if (key === 'pubs' && filterYear !== 'all') return base + ' --year ' + filterYear;
+    if (key === 'pubs') {
+      const args = [];
+      if (filterYear !== 'all') args.push('--year ' + filterYear);
+      if (filterTopic !== 'all') args.push('--topic ' + filterTopic);
+      return args.length ? base + ' ' + args.join(' ') : base;
+    }
     return base;
   }
 
-  /* ── the two figures: mount lazily per view and only redraw visible ones ── */
+  /* ── interactive diagrams: mount lazily per view & redraw visible ones ── */
 
-  const viz = {};
+  const viz = new WeakMap();
 
   function ensureViz(view) {
     $$('[data-viz]', view).forEach((panel) => {
-      const existing = viz[panel.id];
+      const existing = viz.get(panel);
       if (existing) {
         if (existing.redraw) existing.redraw();
         return;
       }
       const host = $('.viz-body', panel) || panel;
       const kind = panel.dataset.viz;
-      const api = kind === 'loss' ? window.LossViz : window.ArchViz;
+      let api = null;
+      let opts = {};
+      if (kind === 'loss') {
+        api = window.LossViz;
+      } else if (kind === 'panel' || kind === 'full') {
+        api = window.ArchViz;
+        opts = { full: kind === 'full' };
+      } else {
+        api = window.PaperViz;
+        opts = { kind, panel };
+      }
       if (!api) return;
       try {
-        viz[panel.id] = api.mount(host, { full: kind === 'full' });
+        viz.set(panel, api.mount(host, opts));
       } catch (e) { /* the diagrams are progressive enhancement */ }
     });
   }
 
   /* ── opening a view ────────────────────────────────────────────────── */
+
+  function syncTitle(view) {
+    const site = isZh() ? '赖勋豪 · Xunhao Lai' : 'Xunhao Lai';
+    const t = view && view.dataset.title;
+    document.title = (!view || view.id === 'about' || !t) ? site : (t + ' | ' + site);
+  }
 
   function open(key, opts = {}) {
     const view = viewByKey.get(key);
@@ -315,6 +406,7 @@
     views.forEach((v) => v.classList.toggle('is-active', v === view));
     currentKey = key;
     syncChrome(key);
+    syncTitle(view);
 
     if (key !== 'out') cwd = view.dataset.path || '~';
     if (sbCwd) sbCwd.textContent = cwd;
@@ -327,7 +419,7 @@
     viewScroll.scrollTop = 0;
     window.scrollTo(0, 0);
 
-    if (live) live.textContent = 'Showing ' + (view.dataset.title || key);
+    if (live) live.textContent = (isZh() ? '正在显示 ' : 'Showing ') + (view.dataset.title || key);
     if (key !== 'out') syncHash(view.id);
     if (drawerOpen) setDrawer(false);
     ensureViz(view);
@@ -369,28 +461,38 @@
     return open('out', { cmd: cmdText });
   }
 
-  /* ── lightbox (native modal <dialog>) ──────────────────────────────── */
+  /* ── lightbox (native modal <dialog>, supports all figures & galleries) ── */
 
   const lb = $('#lb');
   const lbImg = $('#lb-img');
   const lbCap = $('#lb-cap');
   const lbTitle = $('#lb-title');
-  let lbSlug = null;
+  const lbTriggers = $$('button.fig[data-lb]');
+  let lbIdx = -1;
 
-  function fillLightbox(slug) {
-    const v = viewByKey.get('paper:' + slug);
-    if (!v) return;
-    const img = $('.fig img', v);
+  function fillLightbox(idx) {
+    const btn = lbTriggers[idx];
+    if (!btn) return;
+    const img = $('img', btn);
+    if (!img) return;
+    const view = btn.closest('.view');
+    const card = btn.closest('.fig-card') || btn.parentElement;
+    const capEl = card ? $('.cap', card) : null;
+    const capText = capEl ? capEl.textContent.replace(/\s*—\s*(?:click to enlarge|点击放大)\s*$/i, '').trim() : img.alt;
     lbImg.src = img.currentSrc || img.src;
     lbImg.alt = img.alt;
-    lbCap.textContent = img.alt;
-    lbTitle.textContent = v.dataset.title || '';
-    lbSlug = slug;
+    lbCap.textContent = capText;
+    lbTitle.textContent = (view && view.dataset.title) || img.alt || '';
+    lbIdx = idx;
   }
 
-  function openLightbox(slug) {
+  function openLightbox(trigger) {
     if (!lb) return;
-    fillLightbox(slug);
+    const idx = typeof trigger === 'string'
+      ? lbTriggers.findIndex((b) => b.dataset.lb === trigger)
+      : lbTriggers.indexOf(trigger);
+    if (idx < 0) return;
+    fillLightbox(idx);
     if (!lb.open) lb.showModal();
   }
 
@@ -399,10 +501,14 @@
   }
 
   function stepLightbox(dir) {
-    const i = slugs.indexOf(lbSlug);
-    const next = slugs[(i + dir + slugs.length) % slugs.length];
-    fillLightbox(next);
-    open('paper:' + next);
+    if (!lbTriggers.length) return;
+    const nextIdx = (lbIdx + dir + lbTriggers.length) % lbTriggers.length;
+    fillLightbox(nextIdx);
+    const v = lbTriggers[nextIdx].closest('.view');
+    if (v) {
+      const k = keyOf(v);
+      if (k && k !== currentKey) open(k);
+    }
   }
 
   /* ── command line ──────────────────────────────────────────────────── */
@@ -411,7 +517,7 @@
   let hist = -1;
   const COMMANDS = ['about', 'pubs', 'projects', 'arch', 'contact', 'help', 'show', 'open', 'cat',
     'ls', 'cd', 'pwd', 'grep', 'bib', 'tree', 'history', 'echo', 'date', 'uname', 'man',
-    'theme', 'next', 'prev', 'filter', 'random', 'clear'];
+    'theme', 'lang', 'next', 'prev', 'filter', 'random', 'clear'];
 
   let msgTimer = 0;
 
@@ -498,13 +604,11 @@
       hits.push('<span class="k k--inline">publications/' + slug + '.md</span>'
         + '<a href="#paper-' + slug + '" data-open="paper:' + slug + '">' + esc(v.dataset.title) + '</a>');
     });
-    $$('.ln--proj', viewByKey.get('projects')).forEach((row) => {
-      if (!row.textContent.toLowerCase().includes(q)) return;
-      const key = row.dataset.open;
-      const slug = key.slice('project:'.length);
+    views.filter((v) => v.dataset.view === 'project').forEach((v) => {
+      if (!v.textContent.toLowerCase().includes(q)) return;
+      const slug = v.dataset.slug;
       hits.push('<span class="k k--inline">projects/' + slug + '</span>'
-        + '<a href="#project-' + slug + '" data-open="' + key + '">'
-        + esc($('.t', row).textContent) + '</a>');
+        + '<a href="#project-' + slug + '" data-open="project:' + slug + '">' + esc(v.dataset.title) + '</a>');
     });
     if (viewByKey.get('about').textContent.toLowerCase().includes(q)) {
       hits.push('<span class="k k--inline">about.md</span><a href="#about" data-open="about">About</a>');
@@ -516,9 +620,12 @@
   /* ── bibtex ────────────────────────────────────────────────────────── */
 
   const BIB = {
-    flexprefill: { type: 'inproceedings', venue: 'International Conference on Learning Representations', year: '2025', url: 'https://arxiv.org/abs/2502.20766' },
-    rla: { type: 'inproceedings', venue: 'Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing', year: '2026', url: 'https://aclanthology.org/2026.emnlp-main.2394/' },
+    msa2: { type: 'article', venue: 'arXiv preprint arXiv:2612.07395', year: '2026', url: 'https://arxiv.org/abs/2612.07395' },
+    mflashkv: { type: 'article', venue: 'MiniMax Technical Report', year: '2026', url: 'https://github.com/MiniMax-AI/MFlashKV' },
+    m4: { type: 'article', venue: 'MiniMax Technical Report', year: '2026', url: 'https://github.com/MiniMax-AI/MiniMax-M4', authors: 'MiniMax Team and Xunhao Lai and others' },
     msa: { type: 'article', venue: 'arXiv preprint arXiv:2606.13392', year: '2026', url: 'https://arxiv.org/abs/2606.13392' },
+    rla: { type: 'inproceedings', venue: 'Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing', year: '2026', url: 'https://aclanthology.org/2026.emnlp-main.2394/' },
+    flexprefill: { type: 'inproceedings', venue: 'International Conference on Learning Representations', year: '2025', url: 'https://arxiv.org/abs/2502.20766' },
     m2: { type: 'article', venue: 'arXiv preprint arXiv:2605.26494', year: '2026', url: 'https://arxiv.org/abs/2605.26494', authors: 'MiniMax Team and Xunhao Lai and others' },
     pma: { type: 'inproceedings', venue: 'Advances in Neural Information Processing Systems', year: '2025', url: 'https://arxiv.org/abs/2505.12082' },
     fira: { type: 'inproceedings', venue: 'Advances in Neural Information Processing Systems', year: '2025', url: 'https://arxiv.org/abs/2410.01623' },
@@ -538,10 +645,10 @@
     if (!v || !meta) return null;
     // a group author ("MiniMax Team") must not be turned into "Team, MiniMax", so
     // entries with an organisation pass their author string in directly
-    const authors = meta.authors || bibAuthors($$('.ln--au', v).map((el) => el.textContent).join(' '));
+    const authors = meta.authors || bibAuthors($$('.post-au, .ln--au', v).map((el) => el.textContent).join(' '));
     // data-title is the short label for the tree and the live region; the entry needs
     // the full title, which the publications list carries (and never scrambles)
-    const row = $('#pubs .ln--paper[data-open="paper:' + slug + '"] .pt-h a');
+    const row = $('#pubs .pub-card[data-slug="' + slug + '"] .pub-title a');
     const title = (row && row.textContent.trim()) || v.dataset.title;
     const key = 'lai' + meta.year + slug;
     return [
@@ -705,12 +812,23 @@
 
       case 'filter': {
         const years = filterBtns.map((b) => b.dataset.year);
-        if (!years.includes(lower)) {
-          say(['filter: unknown year "' + esc(arg) + '" — try ' + years.join(', ')]);
+        const topics = topicBtns.map((b) => b.dataset.topic);
+        if (lower === 'all') {
+          setFilter('all', 'all');
+          open('pubs');
           return;
         }
-        setFilter(lower);
-        open('pubs');
+        if (years.includes(lower)) {
+          setFilter(lower, undefined);
+          open('pubs');
+          return;
+        }
+        if (topics.includes(lower)) {
+          setFilter(undefined, lower);
+          open('pubs');
+          return;
+        }
+        say(['filter: unknown value "' + esc(arg) + '" — try ' + years.concat(topics.filter((t) => t !== 'all')).join(', ')]);
         return;
       }
 
@@ -762,7 +880,17 @@
       case 'theme': {
         const t = lower === 'toggle' || !lower ? (themeName() === 'light' ? 'dark' : 'light') : lower;
         if (!setTheme(t)) { say(['theme: expected dark, light or toggle']); return; }
-        flash('theme: ' + t, 'note');
+        flash(isZh() ? ('主题: ' + (t === 'light' ? '浅色' : '深色')) : ('theme: ' + t), 'note');
+        return;
+      }
+
+      case 'lang': {
+        let l = lower;
+        if (!l || l === 'toggle') l = isZh() ? 'en' : 'zh';
+        else if (l === 'cn' || l === 'zh-cn' || l === 'chinese' || l === '中文') l = 'zh';
+        else if (l === 'english' || l === 'en-us') l = 'en';
+        if (!setLang(l)) { say(['lang: expected en, zh or toggle']); return; }
+        flash(l === 'zh' ? '语言: 中文' : 'lang: EN', 'note');
         return;
       }
 
@@ -861,7 +989,7 @@
     const lines = [
       'xunhaolai.github.io — terminal home',
       'mounting /about /publications /projects /contact … <b>ok</b>',
-      'loading ' + $$('.ln--fig').length + ' figures … <b>ok</b>',
+      'loading ' + lbTriggers.length + ' figures … <b>ok</b>',
       'wiring arch.viz … <b>ok</b>',
       'ready — press <b>?</b> for commands',
     ];
@@ -909,8 +1037,8 @@
 
   function copyText(text, btn) {
     const done = () => {
-      btn.textContent = 'copied';
-      setTimeout(() => { btn.textContent = 'copy'; }, 1300);
+      btn.textContent = isZh() ? '已复制' : 'copied';
+      setTimeout(() => { btn.textContent = isZh() ? '复制' : 'copy'; }, 1300);
     };
     const fallback = () => {
       const ta = document.createElement('textarea');
@@ -929,13 +1057,28 @@
   document.addEventListener('click', (e) => {
     const ext = e.target.closest('a[href^="http"]');
     if (ext) return;
+    const copyCode = e.target.closest('[data-copy-code]');
+    if (copyCode) {
+      const card = copyCode.closest('.code-card');
+      const code = card ? $('pre code', card) : null;
+      if (code) copyText(code.textContent, copyCode);
+      return;
+    }
+    const vizJump = e.target.closest('[data-viz-jump]');
+    if (vizJump) {
+      const card = document.getElementById(vizJump.dataset.vizTarget || '');
+      const btn = card ? card.querySelector('button[data-viz-mode="' + vizJump.dataset.vizJump + '"]') : null;
+      if (btn) btn.click();
+      if (card) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      return;
+    }
     const copy = e.target.closest('[data-copy]');
     if (copy) { copyText(copy.dataset.copy, copy); return; }
     // only real buttons carry data-cmd; a view's own prompt text must never be clickable
     const cmdBtn = e.target.closest('button[data-cmd]');
     if (cmdBtn) { run(cmdBtn.dataset.cmd); return; }
     const lbTrigger = e.target.closest('[data-lb]');
-    if (lbTrigger) { e.preventDefault(); openLightbox(lbTrigger.dataset.lb); return; }
+    if (lbTrigger) { e.preventDefault(); openLightbox(lbTrigger); return; }
     const opener = e.target.closest('[data-open]');
     if (opener) { e.preventDefault(); open(opener.dataset.open); }
   });
@@ -945,8 +1088,22 @@
     filtersEl.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-year]');
       if (!b) return;
-      setFilter(b.dataset.year);
-      open('pubs');
+      setFilter(b.dataset.year, undefined);
+      const pubsView = viewByKey.get('pubs');
+      const cmdEl = pubsView ? $('.cmd', pubsView) : null;
+      if (cmdEl) cmdEl.textContent = commandFor('pubs', pubsView);
+    });
+  }
+
+  const topicFiltersEl = $('#topic-filters');
+  if (topicFiltersEl) {
+    topicFiltersEl.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-topic]');
+      if (!b) return;
+      setFilter(undefined, b.dataset.topic);
+      const pubsView = viewByKey.get('pubs');
+      const cmdEl = pubsView ? $('.cmd', pubsView) : null;
+      if (cmdEl) cmdEl.textContent = commandFor('pubs', pubsView);
     });
   }
 
@@ -992,6 +1149,7 @@
     if (lb && lb.open) {
       if (e.key === 'ArrowRight') { stepLightbox(1); e.preventDefault(); }
       else if (e.key === 'ArrowLeft') { stepLightbox(-1); e.preventDefault(); }
+      else if (e.key === 'Escape') { closeLightbox(); e.preventDefault(); }
       return;
     }
     const k = e.key;
@@ -1003,11 +1161,11 @@
     konami = k === KONAMI[konami] ? konami + 1 : (k === KONAMI[0] ? 1 : 0);
     if (konami === KONAMI.length) { konami = 0; matrix(); return; }
 
-    if (k === 'j' || k === 'ArrowDown') {
+    if (k === 'j') {
       cursor = (cursor + 1) % treeItems.length;
       open(treeItems[cursor].dataset.open);
       e.preventDefault();
-    } else if (k === 'k' || k === 'ArrowUp') {
+    } else if (k === 'k') {
       cursor = (cursor - 1 + treeItems.length) % treeItems.length;
       open(treeItems[cursor].dataset.open);
       e.preventDefault();
@@ -1016,6 +1174,12 @@
     else if (k === '/' || k === ':') { cmdInput.focus(); e.preventDefault(); }
     else if (k === '?') { open('help'); e.preventDefault(); }
     else if (k === 't') { setTheme(themeName() === 'light' ? 'dark' : 'light'); e.preventDefault(); }
+    else if (k === 'l') {
+      const next = isZh() ? 'en' : 'zh';
+      setLang(next);
+      flash(next === 'zh' ? '语言: 中文' : 'lang: EN', 'note');
+      e.preventDefault();
+    }
     else if (k >= '1' && k <= '4') {
       open(['about', 'pubs', 'projects', 'contact'][Number(k) - 1]);
       e.preventDefault();
@@ -1029,7 +1193,11 @@
 
   /* ── start ─────────────────────────────────────────────────────────── */
 
+  if (window.XHI18n && root.getAttribute('data-lang') === 'zh') {
+    window.XHI18n.applyLang('zh', { silent: true });
+  }
   setFilter('all');
+  paintLangButton();
   paintThemeButton();
   boot();
   open(keyFromHash(location.hash) || 'about');
