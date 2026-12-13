@@ -1617,7 +1617,8 @@
       this.mode = opts.mode || this._defaultMode();
       this.param = opts.param !== undefined ? opts.param
         : (this.kind === 'flexprefill-sim' ? 0.90
-        : (this.kind === 'msa2-explorer' ? 'msa2' : -1));
+        : (this.kind === 'msa2-explorer' ? 'msa2'
+        : (this.kind === 'treemsa-lab' || this.kind === 'mgraph-lab' ? 'opt' : -1)));
       this.paused = false;
       this.hoverRow = -1;
       this._t0 = 0;
@@ -1641,6 +1642,8 @@
       if (this.kind === 'rla-sim') return 'rla';
       if (this.kind === 'm4-system') return 'serving';
       if (this.kind === 'ring-swa') return 'swa';
+      if (this.kind === 'treemsa-lab') return 'packing';
+      if (this.kind === 'mgraph-lab') return 'compile';
       return 'default';
     }
 
@@ -1658,6 +1661,10 @@
           return 'Interactive MiniMax-M4 architecture flow toggling between MSA2 plus MFlashKV SSD-offloaded serving and Scale-Out to MOPD Scale-In reinforcement learning.';
         case 'ring-swa':
           return 'Interactive Ring Sliding Window Attention simulator animating four context-parallel GPU ranks exchanging KV shards over a causal sliding-window mask.';
+        case 'treemsa-lab':
+          return 'Interactive Tree-MSA system lab illustrating heavy-first capacity-aware prefix-tree packing, scan-balanced hierarchical context parallelism, and precompiled packed-mask indexer execution.';
+        case 'mgraph-lab':
+          return 'Interactive MGraph dependency lab illustrating compile-first replica pattern reuse, collective-barrier fault backtracking, and gap-preserving simulation replay.';
         default:
           return 'Interactive technical diagram.';
       }
@@ -1792,6 +1799,8 @@
       else if (this.kind === 'rla-sim') H = compact ? 276 : 264;
       else if (this.kind === 'm4-system') H = compact ? 268 : 252;
       else if (this.kind === 'ring-swa') H = compact ? 286 : 262;
+      else if (this.kind === 'treemsa-lab') H = compact ? 360 : 268;
+      else if (this.kind === 'mgraph-lab') H = compact ? 360 : 272;
       return { W, H, compact };
     }
 
@@ -2004,6 +2013,108 @@
           : '<span>mode: <b class="tag-ok">' + modeLbl + '</b></span>'
             + '<span>comm rounds: <b>C = min(⌈W/M⌉, cp−1) = 2</b></span>'
             + '<span>state: <b>' + rd + '</b></span>';
+      } else if (this.kind === 'treemsa-lab') {
+        const isOpt = this.param !== 'base';
+        if (this.mode === 'packing') {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>分组顺序：<b class="tag-ok">Heavy-First 子树优先</b></span>'
+                + '<span>总块数（M=7）：<b>9 块 · 仅复制根祖先 A</b></span>'
+                + '<span>上下文管理树复制率：<b>4.3%（14K tok）</b></span>'
+              : '<span>基线：<b class="tag-err">插入顺序（Insertion Order）</b></span>'
+                + '<span>总块数（M=7）：<b>11 块 · 切裂主干路径</b></span>'
+                + '<span>上下文管理树复制率：<b>31.3%（104K tok）</b></span>')
+            : (isOpt
+              ? '<span>grouping: <b class="tag-ok">Heavy-First DFS</b></span>'
+                + '<span>storage (M=7): <b>9 blocks · only root A replicated</b></span>'
+                + '<span>context-mgmt replication: <b>4.3% (14K tok)</b></span>'
+              : '<span>baseline: <b class="tag-err">Insertion Order</b></span>'
+                + '<span>storage (M=7): <b>11 blocks · splits main line</b></span>'
+                + '<span>context-mgmt replication: <b>31.3% (104K tok)</b></span>');
+        } else if (this.mode === 'cp') {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>负载均衡：<b class="tag-ok">Scan-Balanced W(C)（Max/mean 1.05）</b></span>'
+                + '<span>分级通信：<b>跨节点流量 −77%（98K → 12K/卡）</b></span>'
+                + '<span>端到端收益：<b>索引耗时 −40% · 纯通信 −45–58%</b></span>'
+              : '<span>基线：<b class="tag-err">连续分块 + 节点间直传</b></span>'
+                + '<span>负载倾斜：<b>Max/mean 达 1.65（树）/ 1.88（因果）</b></span>'
+                + '<span>跨节点冗余：<b>单卡拉取峰值 98K · 重复传输共享祖先</b></span>')
+            : (isOpt
+              ? '<span>balance: <b class="tag-ok">Scan-Balanced W(C) (1.05 max/mean)</b></span>'
+                + '<span>exchange: <b>hierarchical (−77% cross-node · 12K peak)</b></span>'
+                + '<span>impact: <b>−40% indexer · −45–58% comm time</b></span>'
+              : '<span>baseline: <b class="tag-err">Contiguous Split + Direct Fetch</b></span>'
+                + '<span>skew: <b>1.65 max/mean on trees (1.88 causal)</b></span>'
+                + '<span>traffic: <b>98K peak/GPU · redundant ancestor pulls</b></span>');
+        } else {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>Tile 规划：<b class="tag-ok">Full 无掩码 · Empty 跳过 · Partial 位解包</b></span>'
+                + '<span>MSA2 索引器（CP=64）：<b>整体加速 3.09×（重分词 4.41×）</b></span>'
+                + '<span>主分支算子：<b>零修改复用现有 MSA / MSA2 稀疏算子</b></span>'
+              : '<span>基线：<b class="tag-err">路径展开（Expanded Paths）</b></span>'
+                + '<span>冗余计算：<b>每次分支均重复扫描共享前缀 KV</b></span>'
+                + '<span>相对性能：<b>1.00× 基线 · 25–83% 训练 token 浪费</b></span>')
+            : (isOpt
+              ? '<span>planner: <b class="tag-ok">Full unmasked · Empty skip · Partial bit-decode</b></span>'
+                + '<span>MSA2 indexer (CP=64): <b>3.09× overall (4.41× re-tok)</b></span>'
+                + '<span>sparse attn: <b>zero changes to MSA / MSA2 kernels</b></span>'
+              : '<span>baseline: <b class="tag-err">Expanded Paths</b></span>'
+                + '<span>overhead: <b>recomputes shared prefixes on every fork</b></span>'
+                + '<span>speed: <b>1.00× · 25–83% redundant training tokens</b></span>');
+        }
+      } else if (this.kind === 'mgraph-lab') {
+        const isOpt = this.param !== 'base';
+        if (this.mode === 'compile') {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>编译范式：<b class="tag-ok">先静态编译结构 + 对称 Rank 模板复用</b></span>'
+                + '<span>100K GPU 规模：<b>276.7M 节点 · 41.8 s 编译 · 仅 7.4 MB</b></span>'
+                + '<span>线上采样开销：<b>每 20 步采集 &lt;0.1% 端到端开销</b></span>'
+              : '<span>基线：<b class="tag-err">运行时 Trace 推导 + 逐 Rank 存图</b></span>'
+                + '<span>存储与稳健性：<b>100K GPU 约 46.4 GB · 丢事件/时钟偏移即断链</b></span>'
+                + '<span>全量 Kernel 追踪：<b>高运行时开销难以常驻生产</b></span>')
+            : (isOpt
+              ? '<span>paradigm: <b class="tag-ok">Compile-First + Replica Pattern Reuse</b></span>'
+                + '<span>100K-GPU scale: <b>276.7M nodes · 41.8 s · 7.4 MB</b></span>'
+                + '<span>prod overhead: <b>&lt;0.1% end-to-end (every 20 steps)</b></span>'
+              : '<span>baseline: <b class="tag-err">Trace-Inferred Per-Rank Graph</b></span>'
+                + '<span>footprint &amp; risk: <b>~46.4 GB @ 100K GPUs · brittle to drops/skew</b></span>'
+                + '<span>profiling cost: <b>continuous kernel tracing too heavy for prod</b></span>');
+        } else if (this.mode === 'diag') {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>回溯剪枝：<b class="tag-ok">跳过汇合等待者 · 670×–7,000× 剪枝至单机</b></span>'
+                + '<span>双维证据：<b>Fault A 单卡 Δd ~95% · Fault B 整机 Δg ~75%</b></span>'
+                + '<span>诊断时延：<b>5.7–44.0 s · 低至 2.4% 降频稳定排第一</b></span>'
+              : '<span>基线：<b class="tag-err">仅按耗时排序（忽略依赖与 Start Gap）</b></span>'
+                + '<span>Fault A 误报：<b>混淆根因卡与 101 个等待 Combine 的受害卡</b></span>'
+                + '<span>Fault B 漏报：<b>遗漏 39.1% 根因节点 · 错过主机 ECC 中断风暴</b></span>')
+            : (isOpt
+              ? '<span>backtrack: <b class="tag-ok">Skips barrier waiters · 670×–7,000× pruning</b></span>'
+                + '<span>evidence: <b>Fault A GPU Δd (~95%) · Fault B Host Δg (~75%)</b></span>'
+                + '<span>latency: <b>5.7–44.0 s · #1 down to 2.4% clock throttling</b></span>'
+              : '<span>baseline: <b class="tag-err">Duration-Only Ranking (No Dependencies / Δg)</b></span>'
+                + '<span>Fault A error: <b>confuses culprit with 101 waiting victim ranks</b></span>'
+                + '<span>Fault B miss: <b>misses 39.1% root causes · blind to ECC host stall</b></span>');
+        } else {
+          this._foot.innerHTML = zh
+            ? (isOpt
+              ? '<span>回放机制：<b class="tag-ok">保 Start Gap + 集合通信汇合重算 + 对称 A/B 实验</b></span>'
+                + '<span>部署前预测：<b>5/5 方向全中（过滤零收益 Job B）· MAE ~1.9 pp</b></span>'
+                + '<span>生产成效：<b>累计提升单卡有效 TFLOPs &gt;15%</b></span>'
+              : '<span>基线：<b class="tag-err">忽略集合汇合 / 压缩抹除 Start Gap</b></span>'
+                + '<span>无汇合误差：<b>MoE 均衡误判为 −0.83% 变慢 · 拆分高估 4.8×</b></span>'
+                + '<span>无 Gap 误差：<b>将主机发射延迟当免费空隙 · 高估 MoE 收益 1.6×</b></span>')
+            : (isOpt
+              ? '<span>replay: <b class="tag-ok">Gap-Preserving + Rendezvous + Symmetric A/B</b></span>'
+                + '<span>accuracy: <b>5/5 direction match (screens Job B) · ~1.9 pp MAE</b></span>'
+                + '<span>prod impact: <b>&gt;15% cumulative per-GPU effective TFLOPs</b></span>'
+              : '<span>baseline: <b class="tag-err">No Rendezvous / Compact Zero-Gap Replay</b></span>'
+                + '<span>no-rendezvous: <b>false −0.83% on MoE · 4.8× error on attn split</b></span>'
+                + '<span>no-gap error: <b>erases host launch gaps · 1.6× MoE overestimate</b></span>');
+        }
       }
     }
 
@@ -2034,6 +2145,8 @@
       else if (this.kind === 'rla-sim') this._drawRla(ctx, L, C);
       else if (this.kind === 'm4-system') this._drawM4(ctx, L, C);
       else if (this.kind === 'ring-swa') this._drawRingSwa(ctx, L, C);
+      else if (this.kind === 'treemsa-lab') this._drawTreeMsaLab(ctx, L, C);
+      else if (this.kind === 'mgraph-lab') this._drawMGraphLab(ctx, L, C);
     }
 
     /* ── 1. MSA2 Five-Component Architecture Explorer ───────────────── */
@@ -3141,6 +3254,761 @@
             drawMidText(ctx, 'skip', x + cell * 0.5, y + cell * 0.5, rgba(C.faint, 0.55), fSmall);
           }
         }
+      }
+    }
+
+    /* ── 6. Tree-MSA System Lab (Packing · Scan-Balanced CP · Kernel) ── */
+    _drawTreeMsaLab(ctx, L, C) {
+      const isOpt = this.param !== 'base';
+      if (this.mode === 'packing') {
+        this._drawTreeMsaPacking(ctx, L, C, isOpt);
+      } else if (this.mode === 'cp') {
+        this._drawTreeMsaCp(ctx, L, C, isOpt);
+      } else {
+        this._drawTreeMsaKernel(ctx, L, C, isOpt);
+      }
+    }
+
+    _drawTreeMsaPacking(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 9 : 10) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.5 : 10.5) + 'px ' + C.mono;
+      const u = (this._t % 3600) / 3600;
+      const splitX = Math.round(W * 0.44);
+
+      // Left: Prefix tree topology (A-C-E-G-H main line + B, D, F forks)
+      const lx = pad, lw = stacked ? (W - pad * 2) : (splitX - pad - 10);
+      drawText(ctx, 'Trajectory Prefix Tree (M = 7 blocks)', lx, 16, rgba(C.dim), fSmall);
+
+      const nw = stacked ? 26 : 30, nh = 22;
+      const stepX = Math.min(stacked ? 44 : 50, (lw - nw - 12) / 4);
+      const t0x = lx + 10;
+      const row0y = 48;
+      const row1y = 94;
+      const mainLabels = ['A', 'C', 'E', 'G', 'H'];
+      const forkLabels = ['B', 'D', 'F'];
+
+      // Draw edges first
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = rgba(C.blue, 0.7);
+        ctx.beginPath();
+        ctx.moveTo(t0x + i * stepX + nw, row0y + nh * 0.5);
+        ctx.lineTo(t0x + (i + 1) * stepX, row0y + nh * 0.5);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        ctx.strokeStyle = rgba(C.amber, 0.7);
+        ctx.beginPath();
+        ctx.moveTo(t0x + i * stepX + nw * 0.5, row0y + nh);
+        ctx.lineTo(t0x + (i + 1) * stepX + nw * 0.5 - 6, row1y);
+        ctx.stroke();
+      }
+
+      // Main-line nodes
+      mainLabels.forEach((lbl, i) => {
+        const nx = t0x + i * stepX;
+        const pulse = (Math.floor(u * 5) === i) ? 0.30 : 0.16;
+        drawBox(ctx, nx, row0y, nw, nh, rgba(C.blue, pulse), rgba(C.blue, 0.85), 4);
+        drawMidText(ctx, lbl, nx + nw * 0.5, row0y + nh * 0.5, rgba(C.bright), fBold);
+      });
+      // Fork nodes
+      forkLabels.forEach((lbl, i) => {
+        const nx = t0x + (i + 1) * stepX - 6;
+        drawBox(ctx, nx, row1y, nw, nh, rgba(C.amber, 0.18), rgba(C.amber, 0.8), 4);
+        drawMidText(ctx, lbl, nx + nw * 0.5, row1y + nh * 0.5, rgba(C.bright), fBold);
+        drawMidText(ctx, 'P' + (i + 1), nx + nw * 0.5, row1y + nh + 11, rgba(C.faint), fSmall);
+      });
+      drawText(ctx, 'P4', t0x + 4 * stepX + nw + 6, row0y + 5, rgba(C.blue), fSmall);
+
+      // Context-management replication comparison mini-bars on left bottom (desktop)
+      const statY = stacked ? 136 : 144;
+      drawText(ctx, 'Context-Mgmt Replication Share', lx, statY, rgba(C.dim), fSmall);
+      const reps = [
+        { lbl: 'Insertion', pct: 1.0, val: '31.3% (104K)', col: C.red, hi: !isOpt },
+        { lbl: 'Deepest', pct: 0.45, val: '14.2% (47K)', col: C.amber, hi: false },
+        { lbl: 'Heavy-1st', pct: 0.14, val: '4.3% (14K)', col: C.green, hi: isOpt }
+      ];
+      reps.forEach((r, idx) => {
+        const ry = statY + 20 + idx * 24;
+        const barX = lx + 68;
+        const barW = Math.max(40, lw - 154);
+        drawText(ctx, r.lbl, lx, ry + 1, rgba(r.hi ? C.bright : C.dim), fSmall);
+        drawBox(ctx, barX, ry + 2, barW, 10, rgba(C.raise, 0.9), rgba(r.hi ? r.col : C.line, 0.8), 2);
+        drawBox(ctx, barX + 1, ry + 3, Math.max(6, (barW - 2) * r.pct), 8, rgba(r.col, r.hi ? 0.82 : 0.35), null, 2);
+        drawText(ctx, r.val, lx + lw, ry + 1, rgba(r.hi ? r.col : C.faint), fSmall, 'right');
+      });
+
+      // Right: Packed fixed-capacity rows (M = 7 slots per row)
+      const rx = stacked ? pad : (splitX + 10);
+      const ry0 = stacked ? 228 : 16;
+      const rw = stacked ? (W - pad * 2) : (W - rx - pad);
+
+      drawText(ctx,
+        isOpt ? 'Heavy-First Order · 9 blocks (1 dup)' : 'Insertion Order · 11 blocks (3 dups)',
+        rx, ry0, rgba(isOpt ? C.green : C.red), fBold);
+
+      const rows = isOpt
+        ? [
+            { tag: 'Row 0 (P4,P3,P2)', items: [
+              { t: 'A', c: C.blue }, { t: 'C', c: C.blue }, { t: 'E', c: C.blue },
+              { t: 'G', c: C.blue }, { t: 'H', c: C.blue }, { t: 'F', c: C.amber }, { t: 'D', c: C.amber }
+            ], dupCount: 0 },
+            { tag: 'Row 1 (P1 + free)', items: [
+              { t: 'A*', c: C.red }, { t: 'B', c: C.amber }
+            ], dupCount: 1 }
+          ]
+        : [
+            { tag: 'Row 0 (P1,P2,P3)', items: [
+              { t: 'A', c: C.blue }, { t: 'B', c: C.amber }, { t: 'C', c: C.blue },
+              { t: 'D', c: C.amber }, { t: 'E', c: C.blue }, { t: 'F', c: C.amber }
+            ], dupCount: 0 },
+            { tag: 'Row 1 (P4 split!)', items: [
+              { t: 'A*', c: C.red }, { t: 'C*', c: C.red }, { t: 'E*', c: C.red },
+              { t: 'G', c: C.blue }, { t: 'H', c: C.blue }
+            ], dupCount: 3 }
+          ];
+
+      const cellGap = 5;
+      const cellW = Math.min(44, Math.floor((rw - cellGap * 6 - 10) / 7));
+      const cellH = 28;
+      const rowStep = stacked ? 54 : 74;
+
+      rows.forEach((row, rIdx) => {
+        const y = ry0 + 26 + rIdx * rowStep;
+        drawText(ctx, row.tag, rx, y, rgba(C.dim), fSmall);
+        const by = y + 16;
+        // Draw capacity outline for 7 slots
+        for (let s = 0; s < 7; s++) {
+          const cx = rx + s * (cellW + cellGap);
+          if (s < row.items.length) {
+            const it = row.items[s];
+            const isDup = it.t.indexOf('*') >= 0;
+            const hi = Math.floor(u * 7) === s;
+            drawBox(ctx, cx, by, cellW, cellH,
+              rgba(it.c, hi ? 0.34 : (isDup ? 0.24 : 0.16)),
+              rgba(it.c, isDup ? 0.95 : 0.82), 4, isDup ? [3, 2] : null);
+            drawMidText(ctx, it.t, cx + cellW * 0.5, by + cellH * 0.5, rgba(C.bright), fBold);
+          } else {
+            drawBox(ctx, cx, by, cellW, cellH, rgba(C.raise, 0.35), rgba(C.line, 0.7), 4, [3, 3]);
+            if (rIdx === 1 && s === 4 && isOpt) {
+              drawMidText(ctx, 'free', cx + cellW * 0.5, by + cellH * 0.5, rgba(C.faint), fSmall);
+            }
+          }
+        }
+        // Capacity cap line M=7
+        const capX = rx + 7 * (cellW + cellGap) - 1;
+        ctx.strokeStyle = rgba(C['line-hi'], 0.85);
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(capX, by - 4); ctx.lineTo(capX, by + cellH + 4); ctx.stroke();
+        ctx.setLineDash([]);
+      });
+
+      if (!stacked) {
+        const fy = ry0 + 26 + 2 * rowStep + 4;
+        drawBox(ctx, rx, fy, rw, 34, rgba(isOpt ? C.green : C.red, 0.10), rgba(isOpt ? C.green : C.red, 0.55), 4);
+        drawText(ctx,
+          isOpt
+            ? 'Heavy-first packs continuing subtree first → only 1 root block A* replicated'
+            : 'Insertion order fills Row 0 with early forks → A*, C*, E* duplicated across rows',
+          rx + 10, fy + 11, rgba(isOpt ? C.green : C.red), fSmall);
+      }
+    }
+
+    _drawTreeMsaCp(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 9 : 10) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.5 : 10.5) + 'px ' + C.mono;
+      const u = (this._t % 3200) / 3200;
+      const splitX = Math.round(W * 0.50);
+
+      // Left panel: Scan-balanced vs Contiguous indexer load across 8 CP ranks
+      const lw = stacked ? (W - pad * 2) : (splitX - pad - 12);
+      const lh = stacked ? 132 : (H - 54);
+      drawText(ctx,
+        isOpt ? 'Indexer Load / Mean (Scan-Balanced: 1.05 max)' : 'Indexer Load / Mean (Contiguous: 1.65 max)',
+        pad, 16, rgba(isOpt ? C.green : C.amber), fBold);
+
+      const loads = isOpt
+        ? [1.01, 1.03, 0.98, 1.05, 0.99, 1.02, 0.97, 1.04]
+        : [0.52, 0.74, 1.18, 0.68, 1.42, 0.95, 1.65, 0.86];
+      const maxVal = 1.9;
+      const chartY = 40;
+      const chartH = lh - 30;
+      const barGap = 8;
+      const barW = Math.max(14, (lw - barGap * 7 - 12) / 8);
+
+      // Mean = 1.0 dashed reference
+      const meanY = chartY + chartH * (1 - 1.0 / maxVal);
+      ctx.strokeStyle = rgba(C.dim, 0.45);
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(pad, meanY); ctx.lineTo(pad + lw, meanY); ctx.stroke();
+      ctx.setLineDash([]);
+      drawText(ctx, 'mean 1.0', pad + lw, meanY - 12, rgba(C.faint), fSmall, 'right');
+
+      const activeRank = Math.floor(u * 8);
+      loads.forEach((v, i) => {
+        const bx = pad + i * (barW + barGap);
+        const bh = Math.max(8, chartH * (v / maxVal));
+        const by = chartY + chartH - bh;
+        const col = isOpt ? C.blue : (v > 1.35 ? C.red : C.amber);
+        const hi = i === activeRank;
+        drawBox(ctx, bx, by, barW, bh, rgba(col, hi ? 0.55 : 0.28), rgba(col, hi ? 0.98 : 0.78), 3);
+        drawMidText(ctx, 'r' + i, bx + barW * 0.5, chartY + chartH + 11, rgba(C.dim), fSmall);
+      });
+
+      // Right panel: Hierarchical vs Direct Cross-Node History Exchange
+      const rx = stacked ? pad : (splitX + 12);
+      const ry0 = stacked ? 186 : 16;
+      const rw = stacked ? (W - pad * 2) : (W - rx - pad);
+
+      drawText(ctx,
+        isOpt ? 'Hierarchical Exchange (12K peak · −77%)' : 'Direct GPU Exchange (98K peak / GPU)',
+        rx, ry0, rgba(isOpt ? C.green : C.red), fBold);
+
+      const n0x = rx + 6;
+      const n1x = rx + rw - (stacked ? 102 : 122);
+      const nw = stacked ? 96 : 116;
+      const ny = ry0 + 28;
+      const nh = stacked ? 104 : 156;
+
+      drawBox(ctx, n0x, ny, nw, nh, rgba(C.raise, 0.7), rgba(C.blue, 0.6), 5);
+      drawBox(ctx, n1x, ny, nw, nh, rgba(C.raise, 0.7), rgba(C.purple, 0.6), 5);
+      drawMidText(ctx, 'Node 0 (r0–7)', n0x + nw * 0.5, ny + 14, rgba(C.blue), fSmall);
+      drawMidText(ctx, 'Node 1 (r8–15)', n1x + nw * 0.5, ny + 14, rgba(C.purple), fSmall);
+
+      const gStep = (nh - 34) / 4;
+      for (let g = 0; g < 4; g++) {
+        const gy = ny + 26 + g * gStep;
+        const gh = Math.max(14, gStep - 6);
+        drawBox(ctx, n0x + 8, gy, nw - 16, gh, rgba(C.blue, 0.14), rgba(C.blue, 0.55), 3);
+        drawMidText(ctx, 'GPU ' + g, n0x + nw * 0.5, gy + gh * 0.5, rgba(C.text), fSmall);
+        drawBox(ctx, n1x + 8, gy, nw - 16, gh, rgba(C.purple, 0.14), rgba(C.purple, 0.55), 3);
+        drawMidText(ctx, 'GPU ' + (g + 8), n1x + nw * 0.5, gy + gh * 0.5, rgba(C.text), fSmall);
+      }
+
+      const xFrom = n0x + nw;
+      const xTo = n1x;
+      const ym = ny + nh * 0.5;
+      if (isOpt) {
+        // Single deduplicated inter-node link + intra-node fan-out
+        ctx.strokeStyle = rgba(C.green, 0.9);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(xFrom, ym); ctx.lineTo(xTo - 4, ym); ctx.stroke();
+        drawArrowHead(ctx, xTo - 2, ym, 0, 5.5, rgba(C.green));
+        drawDot(ctx, xFrom + (xTo - xFrom) * u, ym, 3.2, C.green, 0.95, 4);
+        drawMidText(ctx, '1× merged', (xFrom + xTo) * 0.5, ym - 14, rgba(C.green), fBold);
+        drawMidText(ctx, '155K tok', (xFrom + xTo) * 0.5, ym + 14, rgba(C.dim), fSmall);
+      } else {
+        // Redundant direct cross-node arrows saturating NICs
+        for (let g = 0; g < 4; g++) {
+          const gy = ny + 26 + g * gStep + (gStep - 6) * 0.5;
+          ctx.strokeStyle = rgba(C.red, 0.65);
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(xFrom, gy); ctx.lineTo(xTo - 4, gy); ctx.stroke();
+          drawArrowHead(ctx, xTo - 2, gy, 0, 4.5, rgba(C.red, 0.85));
+          const p = (u + g * 0.23) % 1;
+          drawDot(ctx, xFrom + (xTo - xFrom) * p, gy, 2.3, C.red, 0.9, 2.5);
+        }
+        drawMidText(ctx, '4× duplicate', (xFrom + xTo) * 0.5, ny - 4, rgba(C.red), fSmall);
+        drawMidText(ctx, '661K tok', (xFrom + xTo) * 0.5, ny + nh + 12, rgba(C.red), fSmall);
+      }
+
+      if (!stacked) {
+        const fy = ny + nh + 18;
+        drawBox(ctx, rx, fy, rw, 34, rgba(isOpt ? C.green : C.red, 0.10), rgba(isOpt ? C.green : C.red, 0.55), 4);
+        drawText(ctx,
+          isOpt ? 'Node-level dedup + one-sided overlap hides remaining comm' : 'Direct transfers resend identical prefix blocks to every GPU',
+          rx + 10, fy + 11, rgba(isOpt ? C.green : C.red), fSmall);
+      }
+    }
+
+    _drawTreeMsaKernel(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 9 : 10) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.5 : 10.5) + 'px ' + C.mono;
+      const u = (this._t % 3600) / 3600;
+
+      // Tree mask 8x8 tile matrix on left: A, C, E, G, H, F, D, B
+      const labels = ['A', 'C', 'E', 'G', 'H', 'F', 'D', 'B'];
+      const vis = [
+        [1,0,0,0,0,0,0,0], // A
+        [2,1,0,0,0,0,0,0], // C
+        [2,2,1,0,0,0,0,0], // E
+        [2,2,2,1,0,0,0,0], // G
+        [2,2,2,2,1,0,0,0], // H
+        [2,2,2,0,0,1,0,0], // F (ancestor A,C,E + self F)
+        [2,2,0,0,0,0,1,0], // D (ancestor A,C + self D)
+        [2,0,0,0,0,0,0,1]  // B (ancestor A + self B)
+      ]; // 2=Full, 1=Partial, 0=Empty
+      const gridSize = stacked ? 140 : 168;
+      const gx = pad + 18;
+      const gy = 46;
+      const cell = gridSize / 8;
+      const hiRow = 5; // Highlight row F
+
+      drawText(ctx, isOpt ? 'Precompiled Tree-Mask Tiles' : 'Expanded Paths (No Sharing)', pad, 14, rgba(isOpt ? C.blue : C.amber), fBold);
+
+      for (let r = 0; r < 8; r++) {
+        drawMidText(ctx, labels[r], gx - 10, gy + r * cell + cell * 0.5, rgba(r === hiRow ? C.bright : C.dim), fSmall);
+        drawMidText(ctx, labels[r], gx + r * cell + cell * 0.5, gy - 8, rgba(C.dim), fSmall);
+        for (let c = 0; c < 8; c++) {
+          const x = gx + c * cell;
+          const y = gy + r * cell;
+          const t = vis[r][c];
+          let fill = rgba(C.raise, 0.35);
+          if (isOpt) {
+            if (t === 2) fill = rgba(C.blue, 0.42);
+            else if (t === 1) fill = rgba(C.amber, 0.50);
+          } else {
+            if (c <= r) fill = rgba(C.red, 0.25); // expanded causal recomputation
+          }
+          drawBox(ctx, x + 1, y + 1, cell - 2, cell - 2, fill, rgba(C.line, 0.65), 2);
+        }
+      }
+      // Highlight row F
+      drawBox(ctx, gx - 1, gy + hiRow * cell - 1, gridSize + 2, cell + 2, null, rgba(C.green, 0.95), 2);
+
+      // Legend under grid
+      const legY = gy + gridSize + 10;
+      if (isOpt) {
+        drawBox(ctx, gx, legY, 10, 10, rgba(C.blue, 0.5), rgba(C.blue, 0.9), 2);
+        drawText(ctx, 'Full', gx + 14, legY, rgba(C.dim), fSmall);
+        drawBox(ctx, gx + 52, legY, 10, 10, rgba(C.amber, 0.55), rgba(C.amber, 0.9), 2);
+        drawText(ctx, 'Partial', gx + 66, legY, rgba(C.dim), fSmall);
+        drawBox(ctx, gx + 122, legY, 10, 10, rgba(C.raise, 0.4), rgba(C.line), 2);
+        drawText(ctx, 'Skip', gx + 136, legY, rgba(C.dim), fSmall);
+      } else {
+        drawText(ctx, 'Recomputes A, C, E per path', gx, legY, rgba(C.red), fSmall);
+      }
+
+      // Right: Packed-mask bit decode for row F (or speedup bars)
+      const rx = stacked ? pad : (gx + gridSize + 30);
+      const ry = stacked ? (legY + 26) : 22;
+      const rw = W - rx - pad;
+
+      if (isOpt) {
+        drawText(ctx, 'Row F Packed Bits → Accumulator Predicates', rx, ry, rgba(C.green), fBold);
+        const bits = [1, 1, 1, 0, 0, 1, 0, 0];
+        const bGap = 4;
+        const bW = Math.min(36, (rw - bGap * 7) / 8);
+        const bitY = ry + 26;
+        const predY = ry + 78;
+        const scanIdx = Math.floor(u * 8);
+
+        bits.forEach((b, i) => {
+          const bx = rx + i * (bW + bGap);
+          const on = b === 1;
+          const active = i === scanIdx;
+          drawMidText(ctx, labels[i], bx + bW * 0.5, bitY - 9, rgba(C.faint), fSmall);
+          drawBox(ctx, bx, bitY, bW, 22,
+            rgba(on ? C.blue : C.raise, active ? 0.5 : (on ? 0.25 : 0.45)),
+            rgba(on ? C.blue : C.line, active ? 1.0 : 0.8), 3);
+          drawMidText(ctx, String(b), bx + bW * 0.5, bitY + 11, rgba(on ? C.bright : C.faint), fBold);
+
+          // Arrow down to accumulator
+          ctx.strokeStyle = rgba(on ? C.green : C.line, on ? 0.75 : 0.45);
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(bx + bW * 0.5, bitY + 23); ctx.lineTo(bx + bW * 0.5, predY - 3); ctx.stroke();
+
+          drawBox(ctx, bx, predY, bW, 22,
+            rgba(on ? C.green : C.raise, on ? 0.22 : 0.35),
+            rgba(on ? C.green : C.line, on ? 0.85 : 0.55), 3);
+          drawMidText(ctx, on ? ('a' + i) : '×', bx + bW * 0.5, predY + 11, rgba(on ? C.bright : C.faint), fSmall);
+        });
+
+        // MSA2 indexer speedup bars (CP=64, 512K)
+        const spY = predY + 38;
+        drawText(ctx, 'MSA2 Indexer Forward Speedup (CP=64, 512K)', rx, spY, rgba(C.dim), fSmall);
+        const sps = [
+          { lbl: 'Re-tok', val: '4.41×', pct: 1.0, col: C.green },
+          { lbl: 'Overall', val: '3.09×', pct: 0.70, col: C.blue },
+          { lbl: 'Compaction', val: '2.49×', pct: 0.56, col: C.purple }
+        ];
+        sps.forEach((s, idx) => {
+          const y = spY + 18 + idx * 20;
+          const bx = rx + 76;
+          const bw = Math.max(40, rw - 122);
+          drawText(ctx, s.lbl, rx, y, rgba(C.text), fSmall);
+          drawBox(ctx, bx, y + 1, bw, 9, rgba(C.raise, 0.9), rgba(C.line), 2);
+          drawBox(ctx, bx + 1, y + 2, (bw - 2) * s.pct, 7, rgba(s.col, 0.8), null, 2);
+          drawText(ctx, s.val, rx + rw, y, rgba(s.col), fBold, 'right');
+        });
+      } else {
+        drawText(ctx, 'Baseline: Expanded-Path Recomputation', rx, ry, rgba(C.red), fBold);
+        const paths = ['Path P1: [A][B]', 'Path P2: [A][C][D]', 'Path P3: [A][C][E][F]', 'Path P4: [A][C][E][G][H]'];
+        paths.forEach((p, idx) => {
+          const y = ry + 26 + idx * 32;
+          drawBox(ctx, rx, y, rw, 24, rgba(C.red, 0.12), rgba(C.red, 0.65), 4);
+          drawText(ctx, p, rx + 10, y + 6, rgba(C.bright), fSmall);
+          drawText(ctx, idx === 0 ? '1×' : 'recomputes prefix!', rx + rw - 10, y + 6, rgba(idx === 0 ? C.dim : C.red), fSmall, 'right');
+        });
+        const fy = ry + 162;
+        if (fy + 30 < H) {
+          drawBox(ctx, rx, fy, rw, 34, rgba(C.red, 0.10), rgba(C.red, 0.55), 4);
+          drawText(ctx, '1.00× baseline · 25–83% wasted tokens across agent RL', rx + 10, fy + 11, rgba(C.red), fSmall);
+        }
+      }
+    }
+
+    /* ── 7. MGraph Dependency Lab (Compile · Diagnosis · Replay) ────── */
+    _drawMGraphLab(ctx, L, C) {
+      const isOpt = this.param !== 'base';
+      if (this.mode === 'compile') {
+        this._drawMGraphCompile(ctx, L, C, isOpt);
+      } else if (this.mode === 'diag') {
+        this._drawMGraphDiag(ctx, L, C, isOpt);
+      } else {
+        this._drawMGraphSim(ctx, L, C, isOpt);
+      }
+    }
+
+    _drawMGraphCompile(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 9 : 10) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.5 : 10.5) + 'px ' + C.mono;
+      const u = (this._t % 3600) / 3600;
+
+      // Top strip: Unified timing model equation & node lifecycle
+      drawText(ctx,
+        isOpt ? 'Compile Structure First, Bind Timing Afterward' : 'Baseline: Trace-Inferred Per-Rank Graphs',
+        pad, 14, rgba(isOpt ? C.blue : C.red), fBold);
+
+      const boxY = 38;
+      const boxH = stacked ? 94 : 98;
+      if (isOpt) {
+        const c1w = stacked ? (W - pad * 2) * 0.45 : (W - pad * 2) * 0.31;
+        const c2w = stacked ? (W - pad * 2) * 0.48 : (W - pad * 2) * 0.31;
+        const c3w = (W - pad * 2) - c1w - c2w - 28;
+        const x1 = pad, x2 = x1 + c1w + 14, x3 = x2 + c2w + 14;
+
+        drawBox(ctx, x1, boxY, c1w, boxH, rgba(C.blue, 0.13), rgba(C.blue, 0.78), 5);
+        drawText(ctx, '1. Static Pattern IR', x1 + 10, boxY + 10, rgba(C.blue), fBold);
+        drawText(ctx, 'PipelineIR → OperationIR', x1 + 10, boxY + 30, rgba(C.text), fSmall);
+        drawText(ctx, 'PP distinct patterns', x1 + 10, boxY + 48, rgba(C.dim), fSmall);
+        drawText(ctx, '100K GPUs = 7.4 MB', x1 + 10, boxY + 68, rgba(C.green), fBold);
+
+        drawBox(ctx, x2, boxY, c2w, boxH, rgba(C.purple, 0.13), rgba(C.purple, 0.78), 5);
+        drawText(ctx, '2. Semantic Binding', x2 + 10, boxY + 10, rgba(C.purple), fBold);
+        drawText(ctx, 'EventTracker (~0.6%)', x2 + 10, boxY + 30, rgba(C.text), fSmall);
+        drawText(ctx, 'KernelTracker (0.38%)', x2 + 10, boxY + 48, rgba(C.dim), fSmall);
+        drawText(ctx, '<0.1% prod overhead', x2 + 10, boxY + 68, rgba(C.green), fBold);
+
+        if (!stacked) {
+          drawBox(ctx, x3, boxY, c3w, boxH, rgba(C.green, 0.13), rgba(C.green, 0.78), 5);
+          drawText(ctx, '3. Immutable X', x3 + 10, boxY + 10, rgba(C.green), fBold);
+          drawText(ctx, 'Observation passes', x3 + 10, boxY + 30, rgba(C.text), fSmall);
+          drawText(ctx, 'Diagnosis backtrack', x3 + 10, boxY + 48, rgba(C.text), fSmall);
+          drawText(ctx, 'Copy-on-write replay', x3 + 10, boxY + 68, rgba(C.text), fSmall);
+        }
+
+        // Animated flow arrows
+        const ym = boxY + boxH * 0.5;
+        ctx.strokeStyle = rgba(C.blue, 0.9); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x1 + c1w + 1, ym); ctx.lineTo(x2 - 3, ym); ctx.stroke();
+        drawArrowHead(ctx, x2 - 1, ym, 0, 5, rgba(C.blue));
+        drawDot(ctx, x1 + c1w + 12 * u, ym, 2.5, C.blue, 0.95, 3);
+        if (!stacked) {
+          ctx.strokeStyle = rgba(C.purple, 0.9);
+          ctx.beginPath(); ctx.moveTo(x2 + c2w + 1, ym); ctx.lineTo(x3 - 3, ym); ctx.stroke();
+          drawArrowHead(ctx, x3 - 1, ym, 0, 5, rgba(C.purple));
+          drawDot(ctx, x2 + c2w + 12 * ((u + 0.5) % 1), ym, 2.5, C.purple, 0.95, 3);
+        }
+      } else {
+        drawBox(ctx, pad, boxY, W - pad * 2, boxH, rgba(C.red, 0.10), rgba(C.red, 0.65), 5, [4, 3]);
+        drawText(ctx, 'Trace-Inferred Graph Problems at Scale', pad + 12, boxY + 12, rgba(C.red), fBold);
+        drawText(ctx, '• 100K separate rank graphs ≈ 46.4 GB (>6,000× larger than MGraph)', pad + 12, boxY + 34, rgba(C.text), fSmall);
+        drawText(ctx, '• Dropped event or sub-ms clock skew breaks inferred cross-rank links', pad + 12, boxY + 54, rgba(C.text), fSmall);
+        drawText(ctx, '• Combined 1F1B stream interleaving hides true causal wait reasons', pad + 12, boxY + 74, rgba(C.dim), fSmall);
+      }
+
+      // Bottom strip: Unified Timing Model breakdown
+      const ty = boxY + boxH + 22;
+      const th = H - ty - 16;
+      drawBox(ctx, pad, ty, W - pad * 2, th, rgba(C.raise, 0.85), rgba(C.line), 5);
+      drawText(ctx, 'Unified Timing Model:  s_v = r_v + g_v   ·   e_v = s_v + d_v   ·   T_end = max_C Σ (d_v + g_v)',
+        pad + 12, ty + 10, rgba(C.bright), fSmall);
+
+      const barY = ty + 34;
+      const barH = 30;
+      const bx0 = pad + 12;
+      const bw = W - pad * 2 - 24;
+      const wPred = bw * 0.22;
+      const wGap = bw * 0.18;
+      const wWait = bw * 0.24;
+      const wBody = bw - wPred - wGap - wWait;
+
+      drawBox(ctx, bx0, barY, wPred - 2, barH, rgba(C.line, 0.5), rgba(C['line-hi']), 3);
+      drawMidText(ctx, 'pred (e_u ≤ r_v)', bx0 + wPred * 0.5, barY + barH * 0.5, rgba(C.dim), fSmall);
+
+      drawBox(ctx, bx0 + wPred, barY, wGap - 2, barH, rgba(C.amber, 0.22), rgba(C.amber, 0.85), 3, [3, 2]);
+      drawMidText(ctx, 'start gap g_v', bx0 + wPred + wGap * 0.5, barY + barH * 0.5, rgba(C.amber), fBold);
+
+      drawBox(ctx, bx0 + wPred + wGap, barY, wWait - 2, barH, rgba(C.purple, 0.16), rgba(C.purple, 0.75), 3, [4, 2]);
+      drawMidText(ctx, 'barrier wait w_p', bx0 + wPred + wGap + wWait * 0.5, barY + barH * 0.5, rgba(C.purple), fSmall);
+
+      drawBox(ctx, bx0 + wPred + wGap + wWait, barY, wBody, barH, rgba(C.blue, 0.24), rgba(C.blue, 0.9), 3);
+      drawMidText(ctx, 'exec / comm body c_p', bx0 + wPred + wGap + wWait + wBody * 0.5, barY + barH * 0.5, rgba(C.bright), fBold);
+
+      // Animated sweep cursor
+      const scanX = bx0 + bw * u;
+      drawDot(ctx, scanX, barY + barH + 10, 2.8, isOpt ? C.green : C.red, 0.95, 3);
+      drawText(ctx, 'r_v', bx0 + wPred - 4, barY + barH + 6, rgba(C.faint), fSmall);
+      drawText(ctx, 's_v', bx0 + wPred + wGap - 4, barY + barH + 6, rgba(C.amber), fSmall);
+      drawText(ctx, 'ρ_K', bx0 + wPred + wGap + wWait - 4, barY + barH + 6, rgba(C.purple), fSmall);
+      drawText(ctx, 'e_v', bx0 + bw - 14, barY + barH + 6, rgba(C.blue), fSmall);
+    }
+
+    _drawMGraphDiag(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 8.8 : 9.8) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.3 : 10.3) + 'px ' + C.mono;
+      const u = (this._t % 3800) / 3800;
+      const splitX = Math.round(W * 0.62);
+
+      // Left: 5 ranks (rank 0 throttled MLP → ranks 1-3 wait in combine → rank 4 PP bubble)
+      const lw = stacked ? (W - pad * 2) : (splitX - pad - 12);
+      drawText(ctx,
+        isOpt ? 'Rendezvous Backtracking (Skips Barrier Waiters)' : 'Baseline: Duration-Only Ranking',
+        pad, 14, rgba(isOpt ? C.green : C.red), fBold);
+
+      const x0 = pad + 44;
+      const tw = lw - 48;
+      const rowH = 26;
+      const rowGap = 7;
+      const startY = 38;
+      const wAttn = tw * 0.16;
+      const wMlp = tw * 0.18;
+      const wExtra = tw * 0.30;
+      const wComb = tw * 0.18;
+      const wFwd = tw * 0.16;
+      const xComb = x0 + wAttn + wMlp + wExtra;
+
+      for (let r = 0; r < 4; r++) {
+        const y = startY + r * (rowH + rowGap);
+        drawText(ctx, 'rank ' + r, pad, y + 7, rgba(r === 0 ? C.bright : C.dim), fSmall);
+        drawBox(ctx, x0, y, wAttn - 2, rowH, rgba(C.blue, 0.16), rgba(C.blue, 0.55), 3);
+        drawMidText(ctx, 'attn', x0 + wAttn * 0.5, y + rowH * 0.5, rgba(C.text), fSmall);
+
+        if (r === 0) {
+          drawBox(ctx, x0 + wAttn, y, wMlp + wExtra - 2, rowH,
+            rgba(C.red, isOpt ? 0.30 : 0.16), rgba(C.red, isOpt ? 0.95 : 0.65), 3);
+          drawMidText(ctx, 'MLP + throttled (Δd)', x0 + wAttn + (wMlp + wExtra) * 0.5, y + rowH * 0.42, rgba(C.bright), fBold);
+        } else {
+          drawBox(ctx, x0 + wAttn, y, wMlp - 2, rowH, rgba(C.blue, 0.16), rgba(C.blue, 0.55), 3);
+          drawMidText(ctx, 'mlp', x0 + wAttn + wMlp * 0.5, y + rowH * 0.5, rgba(C.text), fSmall);
+          drawBox(ctx, x0 + wAttn + wMlp, y, wExtra - 2, rowH,
+            rgba(isOpt ? C.line : C.amber, isOpt ? 0.35 : 0.24),
+            rgba(isOpt ? C.dim : C.red, isOpt ? 0.55 : 0.85), 3, [3, 2]);
+          drawMidText(ctx, isOpt ? 'wait (skipped)' : 'blamed!', x0 + wAttn + wMlp + wExtra * 0.5, y + rowH * 0.5,
+            rgba(isOpt ? C.faint : C.red), fSmall);
+        }
+        drawBox(ctx, xComb, y, wComb - 2, rowH, rgba(C.purple, 0.22), rgba(C.purple, 0.8), 3);
+        drawMidText(ctx, 'combine', xComb + wComb * 0.5, y + rowH * 0.5, rgba(C.bright), fSmall);
+      }
+
+      // Rank 4 downstream PP stage
+      const y4 = startY + 4 * (rowH + rowGap) + 4;
+      drawText(ctx, 'rank 4', pad, y4 + 7, rgba(C.dim), fSmall);
+      drawBox(ctx, x0, y4, xComb + wComb - x0 - 2, rowH, rgba(C.line, 0.35), rgba(C.dim, 0.5), 3, [4, 3]);
+      drawMidText(ctx, 'PP stage 1 bubble (propagated)', x0 + (xComb + wComb - x0) * 0.5, y4 + rowH * 0.5, rgba(C.faint), fSmall);
+      drawBox(ctx, xComb + wComb, y4, wFwd, rowH, rgba(C.blue, 0.20), rgba(C.blue, 0.75), 3);
+      drawMidText(ctx, 'fwd', xComb + wComb + wFwd * 0.5, y4 + rowH * 0.5, rgba(C.bright), fSmall);
+
+      if (isOpt) {
+        // Animated backward backtrack path: rank4 fwd -> rank3 combine -> jump up to rank0 combine -> rank0 MLP!
+        const p1 = { x: xComb + wComb + wFwd * 0.5, y: y4 };
+        const p2 = { x: xComb - 1, y: startY + 3 * (rowH + rowGap) + rowH };
+        const p3 = { x: xComb - 1, y: startY + rowH - 2 };
+        const p4 = { x: x0 + wAttn + 8, y: startY + rowH - 2 };
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y);
+        drawGlowStroke(ctx, C.amber, 0.9, 2.0, 4, true);
+        drawArrowHead(ctx, p4.x, p4.y, Math.PI, 6, rgba(C.amber));
+
+        // Animated tracer dot traveling backward
+        let dx, dy;
+        if (u < 0.33) {
+          const s = u / 0.33; dx = p1.x + (p2.x - p1.x) * s; dy = p1.y + (p2.y - p1.y) * s;
+        } else if (u < 0.66) {
+          const s = (u - 0.33) / 0.33; dx = p2.x + (p3.x - p2.x) * s; dy = p2.y + (p3.y - p2.y) * s;
+        } else {
+          const s = (u - 0.66) / 0.34; dx = p3.x + (p4.x - p3.x) * s; dy = p3.y + (p4.y - p3.y) * s;
+        }
+        drawDot(ctx, dx, dy, 3.2, C.amber, 0.98, 4);
+      }
+
+      // Right: 2x2 Fault Taxonomy & Production Fault A vs Fault B profile
+      const rx = stacked ? pad : (splitX + 8);
+      const ry0 = stacked ? (y4 + rowH + 16) : 14;
+      const rw = W - rx - pad;
+      drawText(ctx, 'Evidence Profile (Δd vs Δg)', rx, ry0, rgba(C.dim), fBold);
+
+      const cards = [
+        {
+          title: 'Fault A · 1 Throttled GPU',
+          detail: '2.23M → 3,342 nodes · 99.5% on r_A',
+          bar: 0.95, lbl: 'Δd ~95%', col: C.blue,
+          status: isOpt ? 'GPU clock throttle ✓' : '101 victims mixed ✗'
+        },
+        {
+          title: 'Fault B · Host ECC Storm',
+          detail: '30.78M → 4,426 · all GPUs on 1 host',
+          bar: 0.75, lbl: 'Δg ~75%', col: C.amber,
+          status: isOpt ? 'Host CPU stall ✓' : '39.1% missed ✗'
+        }
+      ];
+      cards.forEach((cd, idx) => {
+        const cy = ry0 + 24 + idx * (stacked ? 56 : 104);
+        const ch = stacked ? 50 : 94;
+        drawBox(ctx, rx, cy, rw, ch, rgba(cd.col, 0.10), rgba(isOpt ? cd.col : C.red, 0.7), 5);
+        drawText(ctx, cd.title, rx + 10, cy + 8, rgba(C.bright), fBold);
+        if (!stacked) drawText(ctx, cd.detail, rx + 10, cy + 26, rgba(C.dim), fSmall);
+        const by = stacked ? (cy + 27) : (cy + 48);
+        const bw = rw - 82;
+        drawBox(ctx, rx + 10, by, bw, 10, rgba(C.raise, 0.9), rgba(C.line), 2);
+        drawBox(ctx, rx + 11, by + 1, (bw - 2) * cd.bar, 8, rgba(cd.col, 0.85), null, 2);
+        drawText(ctx, cd.lbl, rx + rw - 10, by - 1, rgba(cd.col), fSmall, 'right');
+        if (!stacked) drawText(ctx, cd.status, rx + 10, cy + 68, rgba(isOpt ? C.green : C.red), fBold);
+      });
+    }
+
+    _drawMGraphSim(ctx, L, C, isOpt) {
+      const W = L.W, H = L.H;
+      const stacked = L.compact;
+      const pad = 16;
+      const fSmall = '400 ' + (stacked ? 8.8 : 9.8) + 'px ' + C.mono;
+      const fBold = '500 ' + (stacked ? 9.3 : 10.3) + 'px ' + C.mono;
+      const u = (this._t % 3600) / 3600;
+      const splitX = Math.round(W * 0.56);
+
+      const lw = stacked ? (W - pad * 2) : (splitX - pad - 10);
+      drawText(ctx,
+        isOpt ? 'Gap-Preserving Replay Across Rendezvous' : 'Baseline: No Rendezvous / Zero Start-Gap',
+        pad, 14, rgba(isOpt ? C.green : C.red), fBold);
+
+      // Two scenarios stacked on left: (a) Shorten off-path C -> absorbed; (b) Shorten on-path B -> step faster
+      const scens = [
+        {
+          lbl: 'Edit 1: Shorten off-path C (rank 1)',
+          r0: [0.22, 0.34, 0.18, 0.16], // A, B, body, D
+          r1C: 0.14, r1Gap: isOpt ? 0.08 : 0.0, r1Wait: isOpt ? 0.34 : 0.16,
+          endDelta: isOpt ? 'unchanged (absorbed by wait)' : 'false speedup!'
+        },
+        {
+          lbl: 'Edit 2: Shorten critical-path B (rank 0)',
+          r0: [0.22, 0.22, 0.18, 0.16], // B shortened by 0.12
+          r1C: 0.22, r1Gap: isOpt ? 0.08 : 0.0, r1Wait: isOpt ? 0.14 : 0.26,
+          endDelta: isOpt ? 'step ends −12% earlier ✓' : 'wrong barrier shift!'
+        }
+      ];
+
+      const x0 = pad + 42;
+      const tw = lw - 46;
+      const rh = 20;
+      const origEndX = x0 + tw * 0.90;
+
+      scens.forEach((sc, idx) => {
+        const sy = 38 + idx * 102;
+        drawText(ctx, sc.lbl, pad, sy, rgba(C.dim), fSmall);
+        drawText(ctx, sc.endDelta, pad + lw, sy, rgba(isOpt ? (idx === 1 ? C.green : C.dim) : C.red), fSmall, 'right');
+
+        // Original step end dashed line
+        ctx.strokeStyle = rgba(C['line-hi'], 0.65);
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(origEndX, sy + 16); ctx.lineTo(origEndX, sy + 64); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Rank 0
+        const y0 = sy + 18;
+        drawText(ctx, 'r0', pad, y0 + 4, rgba(C.dim), fSmall);
+        let cx = x0;
+        const r0Lbls = ['A', 'B', 'body', 'D'];
+        const r0Cols = [C.blue, idx === 1 ? C.green : C.blue, C.purple, C.blue];
+        sc.r0.forEach((frac, j) => {
+          const w = tw * frac;
+          drawBox(ctx, cx, y0, w - 2, rh, rgba(r0Cols[j], j === 1 && idx === 1 ? 0.30 : 0.18), rgba(r0Cols[j], 0.8), 3);
+          drawMidText(ctx, r0Lbls[j], cx + w * 0.5, y0 + rh * 0.5, rgba(C.bright), fSmall);
+          cx += w;
+        });
+        const newEndX = cx;
+
+        // Rank 1
+        const y1 = y0 + rh + 6;
+        drawText(ctx, 'r1', pad, y1 + 4, rgba(C.dim), fSmall);
+        let x1 = x0;
+        const wC = tw * sc.r1C;
+        drawBox(ctx, x1, y1, wC - 2, rh, rgba(idx === 0 ? C.amber : C.blue, 0.24), rgba(idx === 0 ? C.amber : C.blue, 0.85), 3);
+        drawMidText(ctx, 'C', x1 + wC * 0.5, y1 + rh * 0.5, rgba(C.bright), fSmall);
+        x1 += wC;
+
+        if (sc.r1Gap > 0) {
+          const wG = tw * sc.r1Gap;
+          drawBox(ctx, x1, y1, wG - 2, rh, rgba(C.amber, 0.16), rgba(C.amber, 0.8), 3, [2, 2]);
+          drawMidText(ctx, 'g', x1 + wG * 0.5, y1 + rh * 0.5, rgba(C.amber), fSmall);
+          x1 += wG;
+        }
+
+        const wW = tw * sc.r1Wait;
+        drawBox(ctx, x1, y1, wW - 2, rh, rgba(C.line, 0.35), rgba(C.dim, 0.55), 3, [3, 2]);
+        drawMidText(ctx, 'wait', x1 + wW * 0.5, y1 + rh * 0.5, rgba(C.faint), fSmall);
+        x1 += wW;
+
+        const wB = tw * 0.18;
+        drawBox(ctx, x1, y1, wB - 2, rh, rgba(C.purple, 0.20), rgba(C.purple, 0.8), 3);
+        drawMidText(ctx, 'body', x1 + wB * 0.5, y1 + rh * 0.5, rgba(C.bright), fSmall);
+        x1 += wB;
+        const wE = tw * 0.14;
+        drawBox(ctx, x1, y1, wE - 2, rh, rgba(C.blue, 0.18), rgba(C.blue, 0.8), 3);
+        drawMidText(ctx, 'E', x1 + wE * 0.5, y1 + rh * 0.5, rgba(C.bright), fSmall);
+
+        // Animated gain arrow on Edit 2
+        if (idx === 1 && isOpt) {
+          const ay = y0 + rh + 2;
+          ctx.strokeStyle = rgba(C.green, 0.9); ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(origEndX, ay); ctx.lineTo(newEndX + 3, ay); ctx.stroke();
+          drawArrowHead(ctx, newEndX + 1, ay, Math.PI, 5, rgba(C.green));
+          drawDot(ctx, origEndX - (origEndX - newEndX) * u, ay, 2.5, C.green, 0.95, 3);
+        }
+      });
+
+      // Right: Ablation comparison (Full vs No Gap vs No Rendezvous on MoE balancing)
+      const rx = stacked ? pad : (splitX + 12);
+      const ry0 = stacked ? 242 : 14;
+      const rw = W - rx - pad;
+      drawText(ctx, 'MoE Load-Balance Replay Ablation', rx, ry0, rgba(C.dim), fBold);
+
+      const abls = [
+        { lbl: 'Full (Gap + Rend.)', val: '+6.28%', pct: 0.61, col: C.green, hi: isOpt },
+        { lbl: 'No Start Gap', val: '+10.33% (1.6×)', pct: 1.0, col: C.amber, hi: !isOpt },
+        { lbl: 'No Rendezvous', val: '−0.83% (wrong!)', pct: 0.12, col: C.red, hi: !isOpt }
+      ];
+      abls.forEach((a, idx) => {
+        const y = ry0 + 28 + idx * (stacked ? 28 : 48);
+        drawText(ctx, a.lbl, rx, y, rgba(a.hi ? C.bright : C.dim), fSmall);
+        drawText(ctx, a.val, rx + rw, y, rgba(a.col), fBold, 'right');
+        const by = y + 14;
+        drawBox(ctx, rx, by, rw, 10, rgba(C.raise, 0.9), rgba(a.hi ? a.col : C.line, 0.8), 2);
+        drawBox(ctx, rx + 1, by + 1, Math.max(8, (rw - 2) * a.pct), 8, rgba(a.col, a.hi ? 0.85 : 0.35), null, 2);
+      });
+
+      if (!stacked) {
+        const fy = ry0 + 178;
+        drawBox(ctx, rx, fy, rw, 60, rgba(isOpt ? C.green : C.red, 0.10), rgba(isOpt ? C.green : C.red, 0.6), 5);
+        drawText(ctx, isOpt ? 'Pre-Deployment Validation' : 'Why Ablated Replay Fails', rx + 10, fy + 10, rgba(isOpt ? C.green : C.red), fBold);
+        drawText(ctx, isOpt ? '5/5 direction match (incl. 0-gain Job B)' : 'No rendezvous flips sign; no gap over-', rx + 10, fy + 28, rgba(C.text), fSmall);
+        drawText(ctx, isOpt ? '~1.9 pp MAE · >15% prod TFLOPs gain' : 'states MoE gains by 1.6× on real traces', rx + 10, fy + 43, rgba(C.dim), fSmall);
       }
     }
   }

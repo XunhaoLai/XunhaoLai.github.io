@@ -111,8 +111,10 @@
       <nav class="tree" id="tree" aria-label="Files">
         <a href="#about" data-open="about"><span class="dot"></span><span class="nm">about.md</span></a>
         <div class="grp">
-          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">10</span></a>
+          <a href="#pubs" data-open="pubs"><span class="dot">▾</span><span class="nm">publications/</span><span class="tag">12</span></a>
           <div class="kids">
+            <a href="#paper-treemsa" data-open="paper:treemsa"><span class="dot"></span><span class="nm">treemsa.md</span><span class="tag">arXiv</span></a>
+            <a href="#paper-mgraph" data-open="paper:mgraph"><span class="dot"></span><span class="nm">mgraph.md</span><span class="tag">arXiv</span></a>
             <a href="#paper-msa2" data-open="paper:msa2"><span class="dot"></span><span class="nm">msa2.md</span><span class="tag">arXiv</span></a>
             <a href="#paper-mflashkv" data-open="paper:mflashkv"><span class="dot"></span><span class="nm">mflashkv.md</span><span class="tag">Report</span></a>
             <a href="#paper-m4" data-open="paper:m4"><span class="dot"></span><span class="nm">m4.md</span><span class="tag">Report</span></a>
@@ -158,7 +160,7 @@
             </div>
           </div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">latest</span></div>
+          <div class="ln ln--txt"><span class="k">selected</span></div>
           <div class="ln ln--block">
             <div class="feat-grid">
               <article class="feat-card">
@@ -172,9 +174,9 @@
                 <p>GPU-driven RDMA–NVMe offload (CUDA SM90+ &amp; Ascend 950) serving 3T-class MiniMax-M4 from disaggregated SSDs at HBM-level throughput.</p>
               </article>
               <article class="feat-card">
-                <div class="feat-meta"><span class="badge badge--new">Dec 2026</span><span class="badge badge--venue">Tech Report</span><span class="badge badge--stat"><b>2.74T / 66B</b> MoE</span></div>
-                <a class="card-link" href="#paper-m4" data-open="paper:m4">MiniMax-M4: Scaling Intelligence Under Compute Constraints</a>
-                <p>1M-context multimodal MoE unifying MSA2, MFlashKV SSD offloading, and Scale-Out → MOPD Scale-In RL — 1,589 tps/chip on Ascend 950DT.</p>
+                <div class="feat-meta"><span class="badge badge--oral">ICLR 2025 · Oral</span><span class="badge badge--role">First Author</span><span class="badge badge--stat"><b>training-free</b> drop-in</span></div>
+                <a class="card-link" href="#paper-flexprefill" data-open="paper:flexprefill">FlexPrefill: Context-Aware Sparse Attention for Long-Sequence Prefill</a>
+                <p>Online JSD pattern switching (Vertical-Slash ↔ Block-Sparse) and cumulative-attention dynamic budgeting — ICLR 2025 top 1.77% Oral.</p>
               </article>
             </div>
           </div>
@@ -201,7 +203,7 @@
           <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">Enterprise ChatBI — built an LLM-backed ChatBI system and</div>
           <div class="ln ln--txt ln--kv ln--kv--sm ln--sub">developed the natural-language-to-SQL (NL2SQL) model via post-training.</div>
           <div class="ln ln--gap"></div>
-          <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">Email</a> · <a href="#pubs" data-open="pubs">Publications (10)</a> · <a href="#projects" data-open="projects">Projects (5)</a></div>
+          <div class="ln ln--txt"><span class="k">links</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">Email</a> · <a href="#pubs" data-open="pubs">Publications (12)</a> · <a href="#projects" data-open="projects">Projects (5)</a></div>
           <div class="ln ln--gap"></div>
           <div class="ln ln--block ln--flush">
             <div class="viz-row">
@@ -222,7 +224,7 @@
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">ls publications/</span></div>
           <div class="ln ln--block ln--flush">
             <div class="filter-bar">
-              <span class="filter-count" id="pubs-count">10 papers</span>
+              <span class="filter-count" id="pubs-count">12 papers</span>
               <span class="filter-sep" aria-hidden="true">|</span>
               <div class="filter-group">
                 <span class="filter-label">year</span>
@@ -246,12 +248,68 @@
           </div>
 
           <div class="pub-list">
+            <article class="ln ln--block ln--flush pub-card" data-slug="treemsa" data-year="2026" data-topic="attention systems training">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_treemsa_thumb.jpg" alt="Tree-MSA tree-mask planning with full, partial, and empty tiles and accumulator-order packed-mask reduction" width="300" height="171" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">01</span>
+                    <span class="badge badge--venue">arXiv · Dec 2026</span>
+                    <span class="badge badge--new">new</span>
+                    <span class="badge badge--topic">agent RL · sparse</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-treemsa" data-open="paper:treemsa">Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention</a></h2>
+                  <p class="pub-hook">Packs block-aligned prefix trees via heavy-first ordering, scan-balanced hierarchical CP, and precompiled packed-mask indexer kernels to eliminate redundant prefix recomputation in long-context agent RL.</p>
+                  <p class="pub-au">Zihang Ma, Yudong Pan, Da Chen, Yufeng Yang, Zhi Zhang, Qingliang Zhang, <b>Xunhao Lai</b>, Yunan Huang</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>25–83%</b> fewer tokens</span>
+                    <span class="badge badge--stat"><b>1.4–2.5×</b> M4 RL step</span>
+                    <span class="badge badge--stat"><b>3.09×</b> MSA2 indexer</span>
+                    <span class="badge badge--stat"><b>−77%</b> cross-node KV</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2612.16864">arXiv</a>
+                    <button class="cp js-only" type="button" data-cmd="bib treemsa">bibtex</button>
+                    <span class="read-hint">read deep dive + tree-cp lab →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="ln ln--block ln--flush pub-card" data-slug="mgraph" data-year="2026" data-topic="systems training">
+              <div class="pub-card-inner">
+                <img class="thumb" src="/images/about_mgraph_thumb.jpg" alt="MGraph architecture compiling static all-rank execution dependency graphs and unifying observation, diagnosis, and simulation" width="300" height="155" loading="lazy" decoding="async">
+                <div class="pub-body">
+                  <div class="pub-top">
+                    <span class="idx">02</span>
+                    <span class="badge badge--venue">arXiv · Dec 2026</span>
+                    <span class="badge badge--new">new</span>
+                    <span class="badge badge--topic">training systems</span>
+                  </div>
+                  <h2 class="pub-title"><a class="card-link" href="#paper-mgraph" data-open="paper:mgraph">MGraph: A Multi-Level Graph-Based System for Observing, Diagnosing, and Simulating Large-Scale LLM Training</a></h2>
+                  <p class="pub-hook">Compiles static all-rank execution dependency graphs ahead of runtime and binds multi-layer telemetry to unify bottleneck observation, root-cause diagnosis, and gap-preserving simulation up to 100K-GPU scale.</p>
+                  <p class="pub-au">Yulong Ao, Qingliang Zhang, Weitao Li, Ke Yang, Yufeng Yang, …, <b>Xunhao Lai</b>, Haohai Sun, Pengyu Zhao</p>
+                  <div class="pub-stats">
+                    <span class="badge badge--stat"><b>&gt;15%</b> effective TFLOPs</span>
+                    <span class="badge badge--stat"><b>&lt;0.1%</b> prod overhead</span>
+                    <span class="badge badge--stat"><b>100K GPU</b> in 7.4 MB</span>
+                    <span class="badge badge--stat"><b>~1.9 pp</b> sim MAE</span>
+                  </div>
+                  <div class="pub-foot">
+                    <a href="https://arxiv.org/abs/2612.11421">arXiv</a>
+                    <button class="cp js-only" type="button" data-cmd="bib mgraph">bibtex</button>
+                    <span class="read-hint">read deep dive + graph lab →</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
             <article class="ln ln--block ln--flush pub-card" data-slug="msa2" data-year="2026" data-topic="attention systems">
               <div class="pub-card-inner">
                 <img class="thumb" src="/images/about_msa2_thumb.jpg" alt="Overview of MSA2 showing 2-layer lookahead, multi-head indexer with Softmax Pool, and shared-KV MQA" width="300" height="145" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">01</span>
+                    <span class="idx">03</span>
                     <span class="badge badge--venue">arXiv · Dec 2026</span>
                     <span class="badge badge--new">new</span>
                     <span class="badge badge--role">First Author</span>
@@ -282,7 +340,7 @@
                 <img class="thumb" src="/images/about_mflashkv_thumb.jpg" alt="MFlashKV GPU-driven asynchronous RDMA-NVMe issue and finish protocol bypassing remote CPUs" width="300" height="210" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">02</span>
+                    <span class="idx">04</span>
                     <span class="badge badge--venue">Tech Report · Dec 2026</span>
                     <span class="badge badge--new">new</span>
                     <span class="badge badge--topic">storage · serving</span>
@@ -311,7 +369,7 @@
                 <img class="thumb" src="/images/about_m4_thumb.jpg" alt="MiniMax-M4 agentic benchmark performance and Ascend 950DT decoding throughput" width="300" height="145" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">03</span>
+                    <span class="idx">05</span>
                     <span class="badge badge--venue">Tech Report · Dec 2026</span>
                     <span class="badge badge--new">new</span>
                     <span class="badge badge--topic">foundation model</span>
@@ -340,7 +398,7 @@
                 <img class="thumb" src="/images/about_msa_thumb.jpg" alt="Per-token attention FLOPs showing 28.4x reduction at 1M tokens" width="300" height="217" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">04</span>
+                    <span class="idx">06</span>
                     <span class="badge badge--venue">arXiv 2026</span>
                     <span class="badge badge--role">First Author</span>
                     <span class="badge badge--topic">sparse attention</span>
@@ -369,7 +427,7 @@
                 <img class="thumb" src="/images/about_rla_thumb.jpg" alt="Residual linear attention block with dashed residual path and alpha, beta, gamma gates" width="300" height="241" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">05</span>
+                    <span class="idx">07</span>
                     <span class="badge badge--venue">EMNLP 2026</span>
                     <span class="badge badge--role">First Author</span>
                     <span class="badge badge--topic">linear attention</span>
@@ -397,7 +455,7 @@
                 <img class="thumb" src="/images/about_flexprefill_thumb.jpg" alt="Accuracy versus throughput for sparse attention methods" width="300" height="207" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">06</span>
+                    <span class="idx">08</span>
                     <span class="badge badge--oral">ICLR 2025 · Oral (1.77%)</span>
                     <span class="badge badge--role">First Author</span>
                     <span class="badge badge--topic">sparse attention</span>
@@ -425,7 +483,7 @@
                 <img class="thumb" src="/images/about_m2_thumb.jpg" alt="SWE-Bench Pro comparison of M2.7, M2.5 and frontier models" width="300" height="253" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">07</span>
+                    <span class="idx">09</span>
                     <span class="badge badge--venue">arXiv 2026</span>
                     <span class="badge badge--topic">foundation model</span>
                   </div>
@@ -452,7 +510,7 @@
                 <img class="thumb" src="/images/about_pma_thumb.jpg" alt="MMLU weight-space contour showing merged model jumping into a higher basin" width="300" height="250" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">08</span>
+                    <span class="idx">10</span>
                     <span class="badge badge--venue">NeurIPS 2025</span>
                     <span class="badge badge--topic">pre-training</span>
                   </div>
@@ -478,7 +536,7 @@
                 <img class="thumb" src="/images/about_fira_thumb.jpg" alt="Fira full-rank gradient decomposition under low-rank optimizer memory" width="300" height="220" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">09</span>
+                    <span class="idx">11</span>
                     <span class="badge badge--venue">NeurIPS 2025</span>
                     <span class="badge badge--topic">optimization</span>
                   </div>
@@ -505,7 +563,7 @@
                 <img class="thumb" src="/images/about_seed15_thumb.jpg" alt="Reasoning benchmark scores for Seed1.5-Thinking vs DeepSeek R1, Gemini 2.5 Pro and o3-mini-high" width="300" height="171" loading="lazy" decoding="async">
                 <div class="pub-body">
                   <div class="pub-top">
-                    <span class="idx">10</span>
+                    <span class="idx">12</span>
                     <span class="badge badge--venue">arXiv 2025</span>
                     <span class="badge badge--topic">reasoning · RL</span>
                   </div>
@@ -529,7 +587,343 @@
           </div>
         </section>
 
-        <!-- ═══════════════════════ PAPER 1: MSA2 ═══════════════════════ -->
+        <!-- ═══════════════════════ PAPER 1: TREE-MSA ═══════════════════════ -->
+        <section class="view" id="paper-treemsa" data-view="paper" data-slug="treemsa" data-path="~/publications" data-prompt="cat publications/treemsa.md" data-title="Tree-MSA">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/treemsa.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv · Dec 2026</span>
+                <span class="badge badge--new">new</span>
+                <span class="badge badge--topic">agent RL</span>
+                <span class="badge badge--topic">sparse attention</span>
+                <span class="badge badge--topic">context parallelism</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>Tree-MSA: Eliminating Prefix Recomputation in Production-Scale Agent RL with MiniMax Sparse Attention</span></h1>
+              <p class="post-au">Zihang Ma, Yudong Pan, Da Chen, Yufeng Yang, Zhi Zhang, Qingliang Zhang, <b>Xunhao Lai</b>, Yunan Huang</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2612.16864">arXiv:2612.16864</a>
+                <a class="btn-pill" href="#paper-msa2" data-open="paper:msa2">MSA2 Paper →</a>
+                <a class="btn-pill" href="#paper-msa" data-open="paper:msa">MSA Paper →</a>
+                <a class="btn-pill" href="#paper-m4" data-open="paper:m4">Deployed in M4 →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib treemsa">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr post-tldr--green">
+              <span class="post-tldr-label">tldr</span>
+              <p>In real multi-turn agent RL rollouts, re-tokenization, context management, and turn retries fork interaction histories and break full-prefix merging — forcing training updates to recompute shared prefixes across calls. <strong>Tree-MSA</strong> extends <a href="#paper-msa" data-open="paper:msa">MSA</a> / <a href="#paper-msa2" data-open="paper:msa2">MSA2</a> to flattened prefix trees via <strong>heavy-first capacity-aware packing</strong>, <strong>scan-balanced hierarchical context parallelism</strong> with dual-branch overlap, and <strong>precompiled packed-mask indexer kernels</strong> — cutting training tokens by <strong>25–83%</strong>, accelerating 192K MiniMax-M3.1 RL training by <strong>1.31×</strong> (up to <strong>1.77×/step</strong>) with matching reward curves, and speeding up 512K–1M MiniMax-M4 post-training by <strong>1.4×–2.5×</strong> per step.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">25–83%</span><span class="kpi-lbl">Training Token Reduction</span><span class="kpi-sub">across 8 agent RL workloads</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">1.4–2.5×</span><span class="kpi-lbl">M4 Post-Training Step</span><span class="kpi-sub">512K–1M ctx · 1.31× M3.1 (1.77× peak)</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">3.09×</span><span class="kpi-lbl">MSA2 Indexer Forward</span><span class="kpi-sub">4.41× re-tok @ CP=64, 512K</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">−77%</span><span class="kpi-lbl">Cross-Node History</span><span class="kpi-sub">−45–58% comm · −40% indexer time</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="treemsa-mask" aria-label="Enlarge the Tree-MSA tree-mask planning and packed-mask reduction figure">
+                  <img src="/images/about_treemsa.png" alt="Tree-MSA tree-mask planning classifying tiles into full, partial, and empty alongside accumulator-order packed visibility bits decoded into thread predicates" width="1500" height="853" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> Tree-mask planning &amp; packed-mask reduction — ancestor tiles run unmasked, sibling tiles are skipped, and partial tiles decode precompiled accumulator-order bitmasks into predicates <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="treemsa-e2e" aria-label="Enlarge the Tree-MSA end-to-end reward and step time figure">
+                  <img src="/images/treemsa_e2e.png" alt="End-to-end AutomationBench RL training curves on M3.1 192K comparing prefix sharing on versus off, showing identical reward and 1.31x to 1.77x faster training steps" width="1500" height="596" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> End-to-end 192K MiniMax-M3.1 RL on AutomationBench — identical reward trajectory (left) with 1.31× overall speedup (11,366 s → 8,703 s) widening to 1.77× late in training (right) <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <div class="ln ln--block viz-card" id="treemsa-lab" data-viz="treemsa-lab">
+              <div class="viz-head">
+                <span class="viz-title">interactive · tree-msa system lab</span>
+                <span class="viz-sub">explore packing, scan-balanced CP &amp; packed-mask kernels · toggle vs baseline</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Compare Tree-MSA against baseline">
+                    <button class="viz-btn" type="button" data-viz-param="opt" aria-pressed="true">Tree-MSA</button>
+                    <button class="viz-btn" type="button" data-viz-param="base" aria-pressed="false">Baseline</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-tabs" role="group" aria-label="Tree-MSA component tabs">
+                <button class="viz-btn" type="button" data-viz-mode="packing" aria-pressed="true">1. Heavy-First Packing</button>
+                <button class="viz-btn" type="button" data-viz-mode="cp" aria-pressed="false">2. Scan-Balanced CP</button>
+                <button class="viz-btn" type="button" data-viz-mode="kernel" aria-pressed="false">3. Packed-Mask Indexer</button>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>1 · Why Multi-Turn Agent RL Breaks Full-Prefix Merging</h2>
+              <p>Simple full-prefix merging only works when turn <code>t + 1</code> strictly extends turn <code>t</code> token-for-token. Production agent harnesses repeatedly break that containment — forcing frameworks to split trajectories into separate training calls that recompute long shared prefixes up to hundreds of turns deep:</p>
+              <ul class="note-list">
+                <li><b>Re-Tokenization:</b> Passing turns through text APIs and chat/tool templates alters BPE boundaries or Unicode normalization, forking near response tails (removing up to <strong>68.5–72.7%</strong> of tokens in scientific computing and terminal engineering).</li>
+                <li><b>Context Management:</b> Compaction or sliding-window pruning of older screenshots, tool outputs, or reasoning branches earlier in the rollout (removing <strong>22.1%</strong> of tokens in computer use).</li>
+                <li><b>Retries &amp; Rewrites:</b> Harness rollbacks after validation failures, request retries, and tool-argument normalization create sibling suffixes (accounting for <strong>12.0–28.5%</strong> in deep research and vulnerability auditing).</li>
+                <li><b>Exact Gradient Equivalence:</b> Tree-MSA constructs block-aligned prefix trees so every shared ancestor sits on whole MSA block boundaries (<code>B = 128</code> in MSA, <code>B = 16</code> in MSA2). Aggregating per-call response losses onto shared positions recovers mathematically equivalent losses and gradients in a single forward and backward pass without changing any serving harness or template.</li>
+              </ul>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>2 · Heavy-First Capacity-Aware Packing <button class="sec-jump js-only" type="button" data-viz-jump="packing" data-viz-target="treemsa-lab">inspect in lab ↑</button></h2>
+              <p>Training rows have a fixed token capacity <code>M</code> to bound activation memory. When a trajectory tree exceeds <code>M</code>, it must be split into self-contained units whose common ancestors are replicated across rows. Traversing paths in call <strong>insertion order</strong> fills the first row with early abandoned forks and fractures the deep main line (replicating <strong>31.3%</strong> / 104K tokens on context-management trees); <strong>deepest-first</strong> still fails when a pre-prune branch is deeper than any single post-prune path (<strong>14.2%</strong> / 47K tokens).</p>
+              <p>Tree-MSA orders DFS traversal <strong>heavy-first</strong> — visiting the child with the largest total subtree block count first — so the continuing multi-branch subtree packs tightly together while only short early forks spill into another row. On context-management trees, heavy-first packing cuts prefix replication down to <strong>4.3%</strong> (14K tokens), and every unit remains completely self-contained so no state needs to cross microbatches.</p>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="treemsa-packing" aria-label="Enlarge the Tree-MSA heavy-first capacity-aware packing figure">
+                <img src="/images/treemsa_packing.png" alt="Capacity-aware packing of a prefix tree with row capacity M=7 comparing insertion order (11 blocks) against heavy-first order (9 blocks)" width="1500" height="970" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 3</b> Capacity-aware packing under row limit <code>M = 7</code> blocks — heavy-first order keeps the main line and deep forks intact, reducing storage from 11 to 9 blocks and shrinking ancestor replication <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>3 · Tree-Aware Context Parallelism &amp; Dual-Branch Overlap <button class="sec-jump js-only" type="button" data-viz-jump="cp" data-viz-target="treemsa-lab">inspect in lab ↑</button></h2>
+              <p>Flattening a prefix tree invalidates causal CP assumptions: a query placed physically late in the packed row may sit on a short branch whose visible history <code>|ℋ(q)|</code> is tiny. Building on MagiAttention and <a href="#paper-msa2" data-open="paper:msa2">MagiSparse</a>, Tree-MSA derives three CP primitives directly from the pre-execution path masks:</p>
+              <ul class="note-list">
+                <li><b>Scan-Balanced Work Distribution:</b> Main attention evaluates a fixed Top-k budget per token, so equal token counts already balance main compute and activations. Tree-MSA balances the variable indexer scan by computing each chunk’s exact visible scan volume <code>W(C) = Σ<sub>q∈C</sub> |ℋ(q)|</code> and greedily assigning chunks in descending order to the least-loaded GPU — cutting indexer max/mean skew from <strong>1.65 → 1.05</strong> on prefix trees (<strong>1.88 → 1.13</strong> on causal inputs) and shortening indexer time by <strong>~40%</strong>.</li>
+                <li><b>Hierarchical Inter-/Intra-Node History Exchange:</b> Because scan-balanced placement scatters tree segments across nodes, direct GPU-to-GPU fetches pull overlapping ancestors repeatedly. Merging history requests by destination node sends each shared segment across the inter-node fabric once before distributing locally — slashing cross-node history by <strong>77%</strong> on prefix trees (<code>661K → 155K</code> tokens; <code>98K → 12K</code> peak/GPU) and <strong>88%</strong> on causal inputs, cutting pure communication time by <strong>45–58%</strong>.</li>
+                <li><b>Dual-Branch Compute–Communication Overlap:</b> Using one-sided transfers that keep compute SMs free, Tree-MSA overlaps index-K exchange with main Q/K/V projection and main-KV exchange with indexer Top-k scoring in the forward pass — and mirrors the schedule in backward recomputation and <code>dKV</code> / <code>dK</code> reductions so remaining communication is almost completely hidden.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="treemsa-overlap" aria-label="Enlarge the Tree-MSA forward and backward communication overlap figure">
+                  <img src="/images/treemsa_overlap.png" alt="Dual-branch compute and communication overlap schedule for Tree-MSA forward and backward passes" width="1500" height="676" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 4</b> Forward &amp; backward dual-branch overlap — index-K and main-KV exchanges plus gradient reductions run concurrently with independent compute on the opposite branch <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="treemsa-hier" aria-label="Enlarge the Tree-MSA direct versus hierarchical cross-node history figure">
+                  <img src="/images/treemsa_hier.png" alt="Cross-node history per GPU across 16 CP ranks on two nodes comparing direct exchange (up to 98K) versus hierarchical exchange (12K)" width="1500" height="534" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 5</b> Cross-node history at CP = 16 (192K) — node-level deduplication cuts peak per-GPU cross-node traffic from <code>98K</code> down to <code>12K</code> tokens (−77% on prefix trees, −88% on causal sequences) <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>4 · Precompiled Tile Masks &amp; Zero-Change Sparse Kernels <button class="sec-jump js-only" type="button" data-viz-jump="kernel" data-viz-target="treemsa-lab">inspect in lab ↑</button></h2>
+              <p>Testing non-contiguous interval visibility per query–key pair inside every transformer layer would choke the indexer with branching overhead. Tree-MSA runs a single microbatch-level planner once and reuses its output across all layers: query–key tiles are classified as <strong>Full</strong> (unmasked reduction), <strong>Empty</strong> (skipped completely), or <strong>Partial</strong> (annotated with visibility bits packed directly in each thread’s score-accumulator order). Inside the kernel, partial tiles simply decode packed bits into Boolean predicates — yielding a <strong>3.09×</strong> MSA2 indexer forward speedup at CP = 64 / 512K (<strong>4.41×</strong> on re-tokenization, <strong>2.49×</strong> on context compaction, <strong>1.71×</strong> on image pruning). Because shared prefixes are block-aligned, selected physical block IDs feed directly into unmodified MSA / MSA2 sparse attention and auxiliary KL backward kernels.</p>
+            </section>
+
+            <div class="ln ln--block bar-card bar-card--wide">
+              <div class="bar-card-title"><span>Training Tokens Removed by Prefix Sharing Across 8 Agent RL Workloads</span><span>% of full-prefix-merged tokens</span></div>
+              <div class="bar-row bar-row--green bar-row--hi"><span class="bar-lbl">Scientific computing</span><div class="bar-track"><div class="bar-fill" style="--pct:83.4%"></div></div><span class="bar-val">83.4% (103 turns)</span></div>
+              <div class="bar-row bar-row--green bar-row--hi"><span class="bar-lbl">Terminal engineering</span><div class="bar-track"><div class="bar-fill" style="--pct:76.6%"></div></div><span class="bar-val">76.6% (111 turns)</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">Repository debugging</span><div class="bar-track"><div class="bar-fill" style="--pct:66.5%"></div></div><span class="bar-val">66.5% (170 turns)</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">Vulnerability auditing</span><div class="bar-track"><div class="bar-fill" style="--pct:64.6%"></div></div><span class="bar-val">64.6% (76 turns)</span></div>
+              <div class="bar-row bar-row--purple"><span class="bar-lbl">Deep research</span><div class="bar-track"><div class="bar-fill" style="--pct:54.8%"></div></div><span class="bar-val">54.8% (176 turns)</span></div>
+              <div class="bar-row bar-row--purple"><span class="bar-lbl">Enterprise workflows</span><div class="bar-track"><div class="bar-fill" style="--pct:52.9%"></div></div><span class="bar-val">52.9% (21 turns)</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">Computer use</span><div class="bar-track"><div class="bar-fill" style="--pct:32.5%"></div></div><span class="bar-val">32.5% (128 turns)</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">Log investigation</span><div class="bar-track"><div class="bar-fill" style="--pct:24.7%"></div></div><span class="bar-val">24.7% (118 turns)</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>Component Ablation Summary</h2>
+              <div class="post-table-wrap">
+                <table class="post-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Stage</th>
+                      <th scope="col">Baseline</th>
+                      <th scope="col">Tree-MSA</th>
+                      <th scope="col">Measured Impact</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Capacity Packing</td><td>Insertion (31.3%) / Deepest (14.2%)</td><td class="hi">Heavy-first DFS ordering</td><td>4.3% replication (14K tok) on context mgmt</td></tr>
+                    <tr><td>CP Work Balance</td><td>Contiguous chunks (1.65 max/mean)</td><td class="hi">Scan-balanced W(C) assignment</td><td>1.05 max/mean · −40% indexer time</td></tr>
+                    <tr><td>CP History Exchange</td><td>Direct GPU-to-GPU (661K / 1,311K)</td><td class="hi">Hierarchical node coalescing</td><td>−77% / −88% cross-node · −45–58% comm</td></tr>
+                    <tr><td>MSA2 Indexer (CP=64)</td><td>Expanded paths (1.00×)</td><td class="hi">Precompiled packed-mask tiles</td><td>3.09× overall · 4.41× on re-tokenization</td></tr>
+                    <tr><td>End-to-End RL</td><td>Full-prefix merging (11,366 s)</td><td class="hi">Tree-MSA in Forge (8,703 s)</td><td>1.31× M3.1 (1.77× peak) · 1.4–2.5× M4</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Seed1.5-Thinking</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MGraph</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PAPER 2: MGRAPH ═══════════════════════ -->
+        <section class="view" id="paper-mgraph" data-view="paper" data-slug="mgraph" data-path="~/publications" data-prompt="cat publications/mgraph.md" data-title="MGraph">
+          <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/mgraph.md</span></div>
+          <article class="post">
+            <header class="ln ln--block post-head">
+              <div class="post-eyebrow">
+                <span class="badge badge--venue">arXiv · Dec 2026</span>
+                <span class="badge badge--new">new</span>
+                <span class="badge badge--topic">training systems</span>
+                <span class="badge badge--topic">diagnosis</span>
+                <span class="badge badge--topic">simulation</span>
+              </div>
+              <h1 class="post-title"><span data-scramble>MGraph: A Multi-Level Graph-Based System for Observing, Diagnosing, and Simulating Large-Scale LLM Training</span></h1>
+              <p class="post-au">Yulong Ao, Qingliang Zhang, Weitao Li, Ke Yang, Yufeng Yang, Shaopu Song, Da Chen, Xingyi Han, Shun Yao, Xingchuan Gu, Yuze Wenren, Zhenhua Fan, Xiangjun Song, Zihang Ma, Gengxin Li, Songlin Wu, Mingliang Tao, Huiyang Li, Lai Yuan, <b>Xunhao Lai</b>, Haohai Sun, Pengyu Zhao</p>
+              <div class="post-actions">
+                <a class="btn-pill btn-pill--primary" href="https://arxiv.org/abs/2612.11421">arXiv:2612.11421</a>
+                <a class="btn-pill" href="#paper-m4" data-open="paper:m4">Deployed in M4 →</a>
+                <a class="btn-pill" href="#paper-treemsa" data-open="paper:treemsa">Tree-MSA →</a>
+                <button class="btn-pill js-only" type="button" data-cmd="bib mgraph">BibTeX</button>
+              </div>
+            </header>
+
+            <div class="ln ln--block post-tldr">
+              <span class="post-tldr-label">tldr</span>
+              <p>At tens of thousands of GPUs, a single throttled accelerator or host-CPU interrupt storm cascades across collectives and pipeline stages into misleading bubbles and stretched combines. <strong>MGraph</strong> follows “<strong>compile structure first, bind timing afterward</strong>”: it statically compiles an all-rank execution dependency graph with replica pattern reuse (<strong>100K GPUs / 276.7M nodes in 41.8 s and 7.4 MB</strong>), binds lightweight multi-layer telemetry (<strong>&lt;0.1%</strong> production overhead), and shares one timing model across <strong>Observation</strong>, <strong>Root-Cause Diagnosis</strong>, and <strong>Gap-Preserving Simulation</strong> — driving <strong>&gt;15%</strong> per-GPU effective TFLOPs gains in production.</p>
+            </div>
+
+            <div class="ln ln--block kpi-grid">
+              <div class="kpi kpi--green"><span class="kpi-val">&gt;15%</span><span class="kpi-lbl">Effective TFLOPs Gain</span><span class="kpi-sub">~16% across 4 quantified prod fixes</span></div>
+              <div class="kpi kpi--blue"><span class="kpi-val">7.4 MB</span><span class="kpi-lbl">100K-GPU All-Rank Graph</span><span class="kpi-sub">276.7M nodes · 41.8 s build vs 46.4 GB</span></div>
+              <div class="kpi kpi--amber"><span class="kpi-val">~1.9 pp</span><span class="kpi-lbl">Pre-Deploy Sim MAE</span><span class="kpi-sub">5/5 direction match incl. zero-gain Job B</span></div>
+              <div class="kpi kpi--purple"><span class="kpi-val">&lt;0.1%</span><span class="kpi-lbl">Production Overhead</span><span class="kpi-sub">670×–7,000× pruning · 5.7–44.0 s diag</span></div>
+            </div>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mgraph-arch" aria-label="Enlarge the MGraph system architecture figure">
+                  <img src="/images/about_mgraph.png" alt="MGraph architecture: static graph compilation, cross-rank and cross-layer semantic alignment, immutable execution instance, unified dependency timing model, and closed loop across observation, diagnosis, and simulation" width="1500" height="775" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 1</b> MGraph end-to-end architecture — compile the all-rank dependency topology once, bind multi-layer telemetry per sampled step, and run Observation, Diagnosis, and Simulation on one unified timing model <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mgraph-cascade" aria-label="Enlarge the cascading symptoms of a throttled GPU figure">
+                  <img src="/images/mgraph_cascade.png" alt="Timeline showing how one throttled expert MLP on rank 0 stretches MoE combine barrier waits on ranks 1 to 3 and causes a pipeline bubble on downstream rank 4" width="1500" height="421" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 2</b> Why single-rank timelines mislead — one throttled expert MLP on rank 0 shows up as stretched combines on ranks 1–3 and a downstream PP bubble on rank 4, masking the true culprit <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <div class="ln ln--block viz-card" id="mgraph-lab" data-viz="mgraph-lab">
+              <div class="viz-head">
+                <span class="viz-title">interactive · mgraph dependency lab</span>
+                <span class="viz-sub">explore graph compilation, fault backtracking &amp; gap-preserving replay · toggle vs baseline</span>
+                <div class="viz-ctrls">
+                  <div class="viz-seg" role="group" aria-label="Compare MGraph against baseline">
+                    <button class="viz-btn" type="button" data-viz-param="opt" aria-pressed="true">MGraph</button>
+                    <button class="viz-btn" type="button" data-viz-param="base" aria-pressed="false">Baseline</button>
+                  </div>
+                  <button class="viz-btn viz-btn--pause" type="button" data-viz-pause aria-label="Pause animation">pause</button>
+                </div>
+              </div>
+              <div class="viz-tabs" role="group" aria-label="MGraph capability tabs">
+                <button class="viz-btn" type="button" data-viz-mode="compile" aria-pressed="true">1. Compile &amp; Timing</button>
+                <button class="viz-btn" type="button" data-viz-mode="diag" aria-pressed="false">2. Fault Diagnosis</button>
+                <button class="viz-btn" type="button" data-viz-mode="sim" aria-pressed="false">3. Gap-Preserving Replay</button>
+              </div>
+              <div class="viz-body"></div>
+              <div class="viz-foot"></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>1 · Compile-First Multi-Level Graph &amp; Replica Pattern Reuse <button class="sec-jump js-only" type="button" data-viz-jump="compile" data-viz-target="mgraph-lab">inspect in lab ↑</button></h2>
+              <p>Inferring dependencies from raw runtime timelines breaks under combined 1F1B multi-stream interleaving: unrelated ops execute back-to-back while causal links span streams or ranks, and a single dropped event or sub-millisecond clock skew corrupts the graph. MGraph decouples topology from telemetry by compiling a static three-level IR from framework configs and declarative operation definitions:</p>
+              <ul class="note-list">
+                <li><b>Three Linked IR Levels:</b> <code>PipelineIR</code> captures scheduling units (forward, backward, or fused <code>F5·B2</code> combined 1F1B pairs); <code>OperationIR</code> expands each unit into module-level ops timed in production by <code>EventTracker</code> (~0.6%/sampled step); and <code>KernelIR</code> attaches low-level GPU kernels and host call stacks on demand via <code>KernelTracker</code> (0.38% collection overhead) using submission-order attribution.</li>
+                <li><b>Five Waiting Mechanisms:</b> Explicit typed edges encode <em>intra-rank dataflow</em>, <em>stream order</em>, <em>cross-stream event waits</em>, and <em>cross-rank PP transfers</em>, while synchronous collectives (EP/CP/TP/DP) are modeled as compact <strong>collective rendezvous</strong> constraints rather than dense pairwise edges.</li>
+                <li><b>Replica Pattern Reuse &amp; Semantic Alignment:</b> Symmetric replicas in the same PP stage share one compiled graph pattern — storing only <code>PP</code> distinct patterns instead of one graph per rank (cutting 100K-GPU storage from ~<strong>46.4 GB → 7.4 MB</strong>). Multi-rank timings align onto a rate-corrected shared clock (~0.38 ms floor), while missing records remain explicitly unresolved instead of breaking topology.</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="mgraph-deps" aria-label="Enlarge the MGraph five dependency mechanisms figure">
+                <img src="/images/mgraph_deps.png" alt="The five waiting mechanisms in MGraph: data dependency, stream order, cross-stream wait, cross-rank transfer, and collective rendezvous" width="1500" height="233" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 3</b> Five dependency primitives in <code>OperationIR</code> — four typed directed edges plus the collective rendezvous group constraint splitting barrier wait from transfer body <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>2 · Unified Timing Model &amp; Bottleneck Observation</h2>
+              <p>Every workflow shares one algebraic timing law: each node <code>v</code> starts at <code>s<sub>v</sub> = r<sub>v</sub> + g<sub>v</sub></code> (dependency-ready time <code>r<sub>v</sub></code> plus host launch / dispatch <strong>start gap</strong> <code>g<sub>v</sub></code>) and finishes at <code>e<sub>v</sub> = s<sub>v</sub> + d<sub>v</sub></code>, making step time <code>T<sub>end</sub> = max<sub>C</sub> Σ<sub>v∈C</sub> (d<sub>v</sub> + g<sub>v</sub>)</code>. For every collective group <code>K</code>, the rendezvous time <code>ρ<sub>K</sub> = max<sub>p∈K</sub> s<sub>p</sub></code> cleanly separates each rank’s <strong>barrier wait</strong> (<code>w<sub>p</sub> = ρ<sub>K</sub> − s<sub>p</sub></code>) from its actual <strong>communication body</strong> (<code>c<sub>p</sub> = e<sub>p</sub> − ρ<sub>K</sub></code>).</p>
+              <p>On top of this single instance <code>X</code>, read-only measurement passes decompose pipeline bubbles into theoretical (<code>B<sub>theo</sub></code>), stage/group imbalance (<code>B<sub>imb</sub></code>), and architectural residual (<code>B<sub>arch</sub></code>); extract the OperationIR critical path <code>P</code> with per-op duration shares <code>φ<sub>k</sub></code> and Tukey-fence tail impact <code>Ω<sub>P</sub></code>; and correlate durations against token load and causal attention area to distinguish routing imbalance from kernel stalls.</p>
+            </section>
+
+            <section class="ln ln--block post-sec">
+              <h2>3 · Root-Cause Diagnosis: GPU Execution vs. Host Launch Stalls <button class="sec-jump js-only" type="button" data-viz-jump="diag" data-viz-target="mgraph-lab">inspect in lab ↑</button></h2>
+              <p>When a live job suffers a fail-slow regression, MGraph backtracks backward from <code>T<sub>end</sub></code> along active dependencies — skipping early-arriving barrier waiters at every collective and jumping directly to the latest entrant <code>K<sub>late</sub></code> — pruning millions of nodes by <strong>670×–7,000×</strong> into a compact blocking subgraph <code>ℬ</code>. Comparing nodes in <code>ℬ</code> against same-stage in-step peers isolates duration excess <code>Δd<sub>v</sub></code> and start-gap excess <code>Δg<sub>v</sub></code> without needing a healthy historical baseline:</p>
+              <ul class="note-list">
+                <li><b>Fault A — Single Throttled GPU (40 s → 150 s, hundreds of GPUs):</b> Backtracking shrinks <strong>2.23M → 3,342</strong> nodes (0.15%); <strong>99.5%</strong> of the 1,709 root-cause nodes land on a single rank <code>r<sub>A</sub></code> with <strong>~95%</strong> of delay from <code>Δd<sub>v</sub></code> (MLP slope <strong>1.49 vs 0.19 ms/1K tok</strong>, stage <code>R²</code> recovers 0.05 → 0.94 excluding <code>r<sub>A</sub></code>).</li>
+                <li><b>Fault B — Whole-Machine Host-CPU Interrupt Storm (30 s → 80 s, thousands of GPUs):</b> Backtracking shrinks <strong>30.78M → 4,426</strong> nodes (0.014%); <strong>99.4%</strong> of 1,600 root-cause nodes concentrate on all GPUs of one server with <strong>~75%</strong> from <code>Δg<sub>v</sub></code>. Strikingly, rank <code>r<sub>B1</sub></code>’s combine backward launched <strong>+1,431.9 ms late</strong> yet ran <strong>104.3 ms shorter</strong> than peers (invisible to duration-only monitors, which miss 39.1% of root causes). Hardware inspection confirmed a memory ECC interrupt storm.</li>
+                <li><b>Sensitivity &amp; Speed:</b> Under controlled GPU clock-locking causing <strong>2.4%–126.0%</strong> slowdowns, MGraph ranked the degraded host #1 in every run (80–100% root-cause share). End-to-end diagnosis finishes in <strong>5.7–44.0 s</strong> across production workloads (vs 2.6 hours without backtracking).</li>
+              </ul>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-pair">
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mgraph-diag" aria-label="Enlarge the MGraph diagnosis backtracking and machine ranking figure">
+                  <img src="/images/mgraph_diag.png" alt="Three-step MGraph diagnosis: backtracking across combine barriers to rank 0, comparing duration and start-gap excesses against peers, and ranking faulty machines" width="1500" height="397" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 4</b> Three-step root-cause diagnosis — backtrack across collective barriers to the latest entrant, compute peer excesses (<code>Δd</code>, <code>Δg</code>), and rank machines by root-cause share <span class="js-only">— click to enlarge</span></p>
+              </div>
+              <div class="fig-card">
+                <button class="fig" type="button" data-lb="mgraph-faults" aria-label="Enlarge the Fault A versus Fault B contrasting evidence profiles figure">
+                  <img src="/images/mgraph_faults.png" alt="Contrasting Fault A (single GPU, 95% duration excess) against Fault B (all GPUs on one host, 75% start-gap excess with combine backward +1431.9 ms start gap and -104.3 ms duration)" width="1500" height="400" loading="lazy" fetchpriority="low" decoding="async">
+                </button>
+                <p class="cap"><b>fig. 5</b> Contrasting Fault A vs. Fault B — temporal shape (<code>Δd</code> vs <code>Δg</code>) and spatial spread (1 GPU vs all GPUs on one host) cleanly separate GPU throttling from host-CPU ECC stalls <span class="js-only">— click to enlarge</span></p>
+              </div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>4 · Gap-Preserving Symmetric Simulation &amp; Production Impact <button class="sec-jump js-only" type="button" data-viz-jump="sim" data-viz-target="mgraph-lab">inspect in lab ↑</button></h2>
+              <p>Before changing code or draining machines across thousands of GPUs, MGraph replays copy-on-write edits directly on a measured execution instance <code>X</code> in topological order. Three replay mechanisms prevent costly mispredictions: (1) <strong>collective rendezvous recomputation</strong> adjusts barrier waits dynamically when peers shift (omitting it flips MoE load balancing into a false <strong>−0.83%</strong> slowdown and overstates attention-backward splitting by <strong>4.8×</strong>); (2) <strong>start-gap preservation</strong> retains measured host launch delays <code>g<sub>v</sub></code> instead of treating them as free slack (omitting it overstates MoE balancing by <strong>1.6×</strong>); and (3) <strong>symmetric A/B replay</strong> forks both Baseline and Candidate from the same preparatory graph rewrite <code>Φ<sub>S</sub>(X)</code> so structural replay bias cancels cleanly.</p>
+            </section>
+
+            <div class="ln ln--block ln--fig fig-card">
+              <button class="fig" type="button" data-lb="mgraph-replay" aria-label="Enlarge the MGraph gap-preserving replay figure">
+                <img src="/images/mgraph_replay.png" alt="Gap-preserving replay across collective barriers showing an off-path speedup absorbed by barrier wait versus an on-path speedup advancing step completion" width="1500" height="270" loading="lazy" fetchpriority="low" decoding="async">
+              </button>
+              <p class="cap"><b>fig. 6</b> Gap-preserving replay across collective barriers — shortening off-path op <code>C</code> is absorbed by wait time, while shortening critical-path op <code>B</code> pulls the rendezvous and step end earlier <span class="js-only">— click to enlarge</span></p>
+            </div>
+
+            <div class="ln ln--block bar-card bar-card--wide">
+              <div class="bar-card-title"><span>Quantified Production Effective TFLOPs Gains Guided by MGraph</span><span>per-GPU TFLOPs uplift (&gt;15% cumulative)</span></div>
+              <div class="bar-row bar-row--green bar-row--hi"><span class="bar-lbl">CP dynamic chunk layout (Job D)</span><div class="bar-track"><div class="bar-fill" style="--pct:100%"></div></div><span class="bar-val">+7.8% (sim 5.6%)</span></div>
+              <div class="bar-row bar-row--blue bar-row--hi"><span class="bar-lbl">Early attention backward (Job A)</span><div class="bar-track"><div class="bar-fill" style="--pct:59%"></div></div><span class="bar-val">+4.6% (sim 6.4%)</span></div>
+              <div class="bar-row bar-row--blue"><span class="bar-lbl">Early attention backward (Job C)</span><div class="bar-track"><div class="bar-fill" style="--pct:51%"></div></div><span class="bar-val">~+4.0% (sim 6.3%)</span></div>
+              <div class="bar-row bar-row--amber"><span class="bar-lbl">Thermal throttling mitigation</span><div class="bar-track"><div class="bar-fill" style="--pct:33%"></div></div><span class="bar-val">~+2.6% (incr.)</span></div>
+              <div class="bar-row bar-row--purple"><span class="bar-lbl">MoE load balancing</span><div class="bar-track"><div class="bar-fill" style="--pct:13%"></div></div><span class="bar-val">~+1.0% (sim 4.3%*)</span></div>
+            </div>
+
+            <section class="ln ln--block post-sec">
+              <h2>All-Rank Graph Compilation &amp; Storage Scalability</h2>
+              <div class="post-table-wrap">
+                <table class="post-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Cluster Scale</th>
+                      <th scope="col">Total Graph Nodes</th>
+                      <th scope="col">Build Time</th>
+                      <th scope="col">MGraph Storage</th>
+                      <th scope="col">No Pattern Reuse (est.)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>~100 GPUs</td><td>0.36 M</td><td>0.2 s</td><td class="hi">1.0 MB</td><td>64 MB</td></tr>
+                    <tr><td>~1,000 GPUs</td><td>5.5 M</td><td>1.4 s</td><td class="hi">3.7 MB</td><td>0.9 GB</td></tr>
+                    <tr><td>10K-GPU scale</td><td>29.1 M</td><td>4.9 s</td><td class="hi">4.0 MB</td><td>5.4 GB</td></tr>
+                    <tr><td>100K-GPU scale</td><td>276.7 M</td><td>41.8 s</td><td class="hi">7.4 MB</td><td>46.4 GB (&gt;6,000× larger)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <div class="ln ln--block pager">
+              <button type="button" data-step="-1"><i>‹ prev</i><span>Tree-MSA</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention 2</span></button>
+            </div>
+          </article>
+        </section>
+
+        <!-- ═══════════════════════ PAPER 3: MSA2 ═══════════════════════ -->
         <section class="view" id="paper-msa2" data-view="paper" data-slug="msa2" data-path="~/publications" data-prompt="cat publications/msa2.md" data-title="MiniMax Sparse Attention 2">
           <div class="ln ln--cmd"><span class="ps1">xunhaolai@minimax <span class="d">~/publications</span> %</span> <span class="cmd">cat publications/msa2.md</span></div>
           <article class="post">
@@ -692,7 +1086,7 @@
             </section>
 
             <div class="ln ln--block pager">
-              <button type="button" data-step="-1"><i>‹ prev</i><span>Seed1.5-Thinking</span></button>
+              <button type="button" data-step="-1"><i>‹ prev</i><span>MGraph</span></button>
               <button type="button" class="next" data-step="1"><i>next ›</i><span>MFlashKV</span></button>
             </div>
           </article>
@@ -1367,7 +1761,7 @@
 
             <div class="ln ln--block pager">
               <button type="button" data-step="-1"><i>‹ prev</i><span>Fira</span></button>
-              <button type="button" class="next" data-step="1"><i>next ›</i><span>MiniMax Sparse Attention 2</span></button>
+              <button type="button" class="next" data-step="1"><i>next ›</i><span>Tree-MSA</span></button>
             </div>
           </article>
         </section>
@@ -1888,7 +2282,7 @@ output = <span class="cf">ring_sliding_window_attn</span>(
           <div class="ln ln--txt"><span class="kc">about · whoami</span>bio and research focus</div>
           <div class="ln ln--txt"><span class="kc">pubs · ls publications/</span>every paper with summary &amp; filters</div>
           <div class="ln ln--txt"><span class="kc">show &lt;slug&gt;</span>technical note, figures &amp; interactive diagram</div>
-          <div class="ln ln--txt"><span class="kc">cat publications/&lt;slug&gt;.md</span>same as show (msa2, mflashkv, m4, msa, rla, …)</div>
+          <div class="ln ln--txt"><span class="kc">cat publications/&lt;slug&gt;.md</span>same as show (treemsa, mgraph, msa2, mflashkv, …)</div>
           <div class="ln ln--txt"><span class="kc">projects · ls projects/</span>open-source kernel &amp; systems repositories</div>
           <div class="ln ln--txt"><span class="kc">cat projects/&lt;name&gt;</span>repository architecture &amp; quickstart</div>
           <div class="ln ln--txt"><span class="kc">arch · viz arch.viz</span>interactive transformer diagram</div>
@@ -1946,8 +2340,8 @@ output = <span class="cf">ring_sliding_window_attn</span>(
         <button type="button" data-cmd="pubs">pubs</button>
         <button type="button" data-cmd="show msa2">show msa2</button>
         <button type="button" data-cmd="show mflashkv">show mflashkv</button>
-        <button type="button" data-cmd="show m4">show m4</button>
-        <button type="button" data-cmd="arch">arch</button>
+        <button type="button" data-cmd="show treemsa">show treemsa</button>
+        <button type="button" data-cmd="show mgraph">show mgraph</button>
         <button type="button" data-cmd="help">help</button>
       </div>
     </div>

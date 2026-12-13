@@ -700,6 +700,8 @@
   /* ── bibtex ────────────────────────────────────────────────────────── */
 
   const BIB = {
+    treemsa: { type: 'article', venue: 'arXiv preprint arXiv:2612.16864', year: '2026', url: 'https://arxiv.org/abs/2612.16864' },
+    mgraph: { type: 'article', venue: 'arXiv preprint arXiv:2612.11421', year: '2026', url: 'https://arxiv.org/abs/2612.11421' },
     msa2: { type: 'article', venue: 'arXiv preprint arXiv:2612.07395', year: '2026', url: 'https://arxiv.org/abs/2612.07395' },
     mflashkv: { type: 'article', venue: 'MiniMax Technical Report', year: '2026', url: 'https://github.com/MiniMax-AI/MFlashKV' },
     m4: { type: 'article', venue: 'MiniMax Technical Report', year: '2026', url: 'https://github.com/MiniMax-AI/MiniMax-M4', authors: 'MiniMax Team and Xunhao Lai and others' },

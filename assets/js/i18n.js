@@ -88,11 +88,18 @@
     'open source · MIT': '开源 · MIT',
     'new · MIT': '最新 · MIT',
     '1M context': '1M 上下文',
-    'training-free': '免训练'
+    'training-free': '免训练',
+    'agent RL · sparse': '智能体 RL · 稀疏',
+    'agent RL': '智能体 RL',
+    'training systems': '训练系统',
+    'diagnosis': '故障诊断',
+    'simulation': '性能仿真'
   };
 
   const EXACT_BTNS = {
     'read deep dive + 5-pillar lab →': '阅读五组件深挖 + 交互实验室 →',
+    'read deep dive + tree-cp lab →': '阅读深挖笔记 + Tree-CP 实验室 →',
+    'read deep dive + graph lab →': '阅读深挖笔记 + 依赖图实验室 →',
     'read note + RDMA–NVMe sim →': '阅读笔记 + RDMA–NVMe 仿真 →',
     'read note + system flow →': '阅读笔记 + 系统流程 →',
     'read note + state viz →': '阅读笔记 + 状态可视化 →',
@@ -117,6 +124,7 @@
     'Project Repo →': '项目仓库 →',
     'Code Walkthrough →': '代码解析 →',
     'Read Paper Note →': '阅读论文笔记 →',
+    'Tree-MSA →': 'Tree-MSA 论文 →',
     'MSA2 Paper →': 'MSA2 论文 →',
     'MSA Paper →': 'MSA 论文 →',
     'MFlashKV Paper →': 'MFlashKV 论文 →',
@@ -201,6 +209,7 @@
     // Section-header-only labels (.k); rows replaced in full by lineReplace below must not be mutated beforehand
     const ks = $$(':scope > .ln--txt > .k', v);
     const kMap = {
+      'selected': '代表工作',
       'latest': '最新工作',
       'education': '教育背景',
       'experience': '工作与实习'
@@ -210,7 +219,7 @@
       if (kMap[orig]) setText(k, kMap[orig], isZh);
     });
 
-    // Featured 3 cards
+    // Featured 3 cards (manually curated: MSA2, MFlashKV, FlexPrefill)
     const cards = $$('.feat-card', v);
     cards.forEach((c) => {
       const m = $('.feat-meta > span:first-child', c);
@@ -225,7 +234,8 @@
       setText($('p', cards[1]), '基于 GPU 驱动 RDMA–NVMe 卸载（CUDA SM90+ 与昇腾 950），让 3T 级 MiniMax-M4 直接从池化 SSD 以 HBM 级吞吐提供服务。', isZh);
     }
     if (cards[2]) {
-      setText($('p', cards[2]), '融合 MSA2、MFlashKV 固态盘卸载与 Scale-Out → MOPD Scale-In 强化学习的 1M 上下文多模态 MoE —— 在昇腾 950DT 上达 1,589 tps/卡。', isZh);
+      setHtml($('.badge--stat', cards[2]), '<b>免训练</b> 即插即用', isZh);
+      setText($('p', cards[2]), '在线通过 JSD 切换 Vertical-Slash 与 Block-Sparse 稀疏模式，并按累积注意力权重动态分配算力预算 —— ICLR 2025 Top 1.77% Oral。', isZh);
     }
 
     // Education & Experience lines (direct .ln--txt children after .feat-grid)
@@ -247,7 +257,7 @@
       ['Intern · Enterprise Application Division · Oct 2023 – Feb 2024 · 5 mos', '<span class="k">智谱 AI</span>实习生 · 企业应用事业部 · 2023 年 10 月 – 2024 年 2 月'],
       ['Enterprise ChatBI — built an LLM-backed ChatBI system and', '企业级 ChatBI —— 构建基于大模型的 ChatBI 系统，并通过后训练研发自然语言转 SQL（NL2SQL）模型。'],
       ['developed the natural-language-to-SQL', ''],
-      ['Google Scholar', '<span class="k">常用链接</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">邮箱</a> · <a href="#pubs" data-open="pubs">论文列表 (10)</a> · <a href="#projects" data-open="projects">开源项目 (5)</a>']
+      ['Google Scholar', '<span class="k">常用链接</span><a href="https://scholar.google.com/citations?user=SEYdIMUAAAAJ&amp;hl=en">Google Scholar</a> · <a href="https://github.com/XunhaoLai">GitHub</a> · <a href="mailto:laixunhao@pku.edu.cn">邮箱</a> · <a href="#pubs" data-open="pubs">论文列表 (12)</a> · <a href="#projects" data-open="projects">开源项目 (5)</a>']
     ];
     lines.forEach((ln) => {
       const orig = snap(ln).html;
@@ -274,6 +284,8 @@
     setText($('#topic-filters button[data-topic="training"]'), '训练', isZh);
 
     const hooks = {
+      treemsa: '以 Heavy-First 容量感知打包、扫描均衡分级上下文并行与预编译紧凑掩码索引算子消除长上下文智能体 RL 中的前缀重复计算。',
+      mgraph: '采用“先静态编译全 Rank 执行依赖图、再按语义绑定多层监控”架构，在高达 100K GPU 规模上统一观测、根因诊断与保间隙性能仿真。',
       msa2: '面向现代 GPU 算力屋顶线与 SSD 卸载，全栈协同设计 Shared-KV MQA、无指数多头索引、4× Softmax Pool 压缩、双层前瞻与 MagiSparse 上下文并行。',
       mflashkv: '通过端到端训练的双层前瞻、4 KiB 页对齐 KV、全局精确 LRU 缓存规划与 GPU 驱动 RDMA–NVMe 引擎，将池化 NVMe SSD 变为 HBM 级 KV 层。',
       m4: '2.74T 总参 / 66B 激活的原生多模态 1M 上下文 MoE 模型，融合 MSA2 + MFlashKV 固态盘卸载与 Scale-Out → MOPD Scale-In 强化学习，适配异构算力集群。',
@@ -286,6 +298,8 @@
       seed15: '紧凑型 20B 激活 / 200B 总参 MoE 推理模型，通过大规模强化学习在 AIME 2024 达 86.7、Codeforces 达 55.0、GPQA Diamond 达 77.3。'
     };
     const stats = {
+      treemsa: ['<b>25–83%</b> 训练 token 缩减', '<b>1.4–2.5×</b> M4 RL 单步', '<b>3.09×</b> MSA2 索引器', '<b>−77%</b> 跨节点流量'],
+      mgraph: ['<b>&gt;15%</b> 有效 TFLOPs', '<b>&lt;0.1%</b> 线上开销', '<b>100K GPU</b> 仅 7.4 MB', '<b>~1.9 pp</b> 仿真 MAE'],
       msa2: ['<b>4×</b> KV 显存缩减', '<b>4.48×</b> FP8 预填充', '<b>8.00×</b> FP8 解码', '<b>−85.3%</b> CP 网卡峰值'],
       mflashkv: ['<b>1.5–1.8×</b> 对比 Janus', '<b>−48–52%</b> TPOT 延迟', '<b>53.8K tok/s</b> @ ≤25ms', '<b>0.8%</b> 读停顿占比'],
       m4: ['<b>2.74T / 66B</b> MoE', '<b>1M</b> 上下文', '<b>1,589 tps/卡</b> 950DT', '<b>28</b> RL 专家 → MOPD'],
@@ -302,6 +316,139 @@
       if (hooks[slug]) setText($('.pub-hook', card), hooks[slug], isZh);
       if (stats[slug]) mapHtml(card, '.pub-stats .badge--stat', stats[slug], isZh);
     });
+  }
+
+  function applyPaperTreemsa(isZh) {
+    const v = $('#paper-treemsa');
+    if (!v) return;
+    setHtml($('.post-tldr p', v), '在真实的多轮智能体强化学习（Agent RL）采样中，重分词、上下文管理裁剪与失败重试会导致交互历史不断分叉，破坏简单的完整前缀合并，迫使训练更新在多次调用间反复重算漫长的公共前缀。<strong>Tree-MSA</strong> 通过<strong>Heavy-First 容量感知打包</strong>、带双分支通信重叠的<strong>扫描均衡分级上下文并行</strong>以及<strong>预编译紧凑掩码索引算子</strong>，将 <a href="#paper-msa" data-open="paper:msa">MSA</a> / <a href="#paper-msa2" data-open="paper:msa2">MSA2</a> 完整拓展至展平前缀树——在代表性负载上削减 <strong>25–83%</strong> 训练 token，在 192K MiniMax-M3.1 RL 训练中保持完全一致的 reward 曲线并加速 <strong>1.31×</strong>（后期单步达 <strong>1.77×</strong>），并在 512K–1M 上下文的 MiniMax-M4 后训练中实现 <strong>1.4×–2.5×</strong> 单步加速。', isZh);
+    mapText(v, '.kpi-lbl', ['训练 Token 缩减', 'M4 后训练单步加速', 'MSA2 索引器前向加速', '跨节点历史流量'], isZh);
+    mapText(v, '.kpi-sub', ['覆盖 8 类生产智能体 RL 负载', '512K–1M 上下文 · M3.1 1.31×（峰值 1.77×）', 'CP=64 / 512K · 重分词达 4.41×', '纯通信 −45–58% · 索引耗时 −40%'], isZh);
+    mapHtml(v, '.cap', [
+      '<b>图 1</b> 树掩码规划与紧凑位掩码归约——祖先 Tile 无掩码计算、兄弟分支跳过，部分 Tile 按累加器顺序解包预编译位掩码为线程谓词<span class="js-only"> — 点击放大</span>',
+      '<b>图 2</b> 192K MiniMax-M3.1 在 AutomationBench 上的端到端 RL 训练——Reward 曲线完全重合（左），总训练耗时加速 1.31×（11,366 s → 8,703 s）且后期单步达 1.77×（右）<span class="js-only"> — 点击放大</span>',
+      '<b>图 3</b> 行容量 <code>M = 7</code> 块下的容量感知打包——Heavy-First 顺序优先聚拢主干及其深分支，将存储块数从 11 降至 9 并大幅降低祖先复制<span class="js-only"> — 点击放大</span>',
+      '<b>图 4</b> 前向与反向双分支计算—通信重叠——Index K 与 Main KV 交换及梯度归约与另一分支的独立计算并行掩盖<span class="js-only"> — 点击放大</span>',
+      '<b>图 5</b> CP = 16（192K）跨节点历史传输量——节点级请求合并将单卡跨节点峰值从 <code>98K</code> 压至 <code>12K</code> token（前缀树 −77%，因果序列 −88%）<span class="js-only"> — 点击放大</span>'
+    ], isZh);
+
+    const lab = $('#treemsa-lab');
+    if (lab) {
+      setText($('.viz-title', lab), '交互实验室 · Tree-MSA 三层系统协同', isZh);
+      setText($('.viz-sub', lab), '探索前缀树打包、扫描均衡 CP 与紧凑掩码算子 · 一键对比基线', isZh);
+      mapText(lab, '.viz-tabs .viz-btn', ['1. Heavy-First 打包', '2. 扫描均衡 CP', '3. 紧凑掩码索引器'], isZh);
+    }
+
+    mapHtml(v, '.post-sec h2', [
+      '1 · 为何多轮智能体 RL 会破坏完整前缀合并',
+      '2 · Heavy-First 容量感知打包 <button class="sec-jump js-only" type="button" data-viz-jump="packing" data-viz-target="treemsa-lab">在实验室中查看 ↑</button>',
+      '3 · 树感知上下文并行与双分支重叠 <button class="sec-jump js-only" type="button" data-viz-jump="cp" data-viz-target="treemsa-lab">在实验室中查看 ↑</button>',
+      '4 · 预编译 Tile 掩码与零改动稀疏算子 <button class="sec-jump js-only" type="button" data-viz-jump="kernel" data-viz-target="treemsa-lab">在实验室中查看 ↑</button>',
+      '核心组件消融与收益总览'
+    ], isZh);
+
+    mapHtml(v, '.post-sec > p', [
+      '朴素的完整前缀合并（Full-Prefix Merging）仅在第 <code>t + 1</code> 轮逐 token 严格包含第 <code>t</code> 轮时才成立。而在生产级智能体框架中，以下三类常见行为会频繁打破包含关系，导致数百轮的长交互历史被迫反复重算：',
+      '训练输入行需要固定容量上限 <code>M</code> 以约束激活显存。当一棵轨迹树超过 <code>M</code> 时，必须切分为若干自包含单元并复制跨行所需的公共祖先。按调用<strong>插入顺序</strong>遍历会用早期废弃分支填满首行并切裂深主干（在上下文管理树上复制率高达 <strong>31.3%</strong> / 104K token）；<strong>最深路径优先（Deepest-first）</strong>在裁剪前废弃分支比后续单条路径更深时同样失效（<strong>14.2%</strong> / 47K token）。',
+      'Tree-MSA 提出 <strong>Heavy-First</strong> 深度优先遍历——优先访问总块数最大的子树，把持续增长的多分支主体紧密打包在同一行，仅将靠根部的短分支分出。在上下文管理树上，Heavy-First 将前缀复制率大幅压降至 <strong>4.3%</strong>（14K token），且每个单元保留完整根到叶路径，无需跨微批传递任何状态。',
+      '展平前缀树后，传统因果 CP 的核心假设失效：物理位置靠后的查询可能位于短分支上，其可见历史 <code>|ℋ(q)|</code> 很小。基于 MagiAttention 与 <a href="#paper-msa2" data-open="paper:msa2">MagiSparse</a>，Tree-MSA 直接依据执行前确定的路径掩码构建三项树感知 CP 原语：',
+      '如果在每层 Transformer 内部逐一判定每个查询—键对是否落在非连续可见区间内，分支判断开销会拖垮索引器。Tree-MSA 在微批级执行一次规划并在所有层复用：将查询—键执行 Tile 分类为 <strong>Full</strong>（无掩码直接归约）、<strong>Empty</strong>（整块跳过）与 <strong>Partial</strong>（按每个线程得分累加器顺序直接打包可见性比特）。算子内部仅需解码紧凑位为布尔谓词——在 CP = 64 / 512K 上使 MSA2 索引器前向加速 <strong>3.09×</strong>（重分词 <strong>4.41×</strong>、上下文压缩 <strong>2.49×</strong>、图像裁剪 <strong>1.71×</strong>）。得益于块对齐布局，选出的物理块 ID 可直接送入零修改的 MSA / MSA2 主稀疏注意力与 KL 反向算子。'
+    ], isZh);
+
+    mapHtml(v, '.note-list li', [
+      '<b>重分词（Re-Tokenization）：</b>对话经文本 API 与模板重新编码时发生 BPE 切分变化或 Unicode 归一化，在回复尾部附近产生分叉（在科学计算与终端工程中可削减高达 <strong>68.5–72.7%</strong> 的冗余 token）。',
+      '<b>上下文管理（Context Management）：</b>滑动窗口裁剪旧截图、压缩早期工具输出或思考过程，在轨迹较早期分叉（在计算机操作任务中削减 <strong>22.1%</strong> 的 token）。',
+      '<b>重试与改写（Retries &amp; Rewrites）：</b>校验失败回滚、请求重试及框架对工具参数的规范化产生兄弟后缀（在深度研究与漏洞审计中贡献 <strong>12.0–28.5%</strong> 缩减）。',
+      '<b>严格数学梯度等价：</b>Tree-MSA 构建与 MSA 块边界对齐的前缀树（MSA <code>B = 128</code>、MSA2 <code>B = 16</code>），将各调用响应位置的策略损失聚合至共享节点，在单次前反向传播中恢复严格等价的损失与梯度，且无需改动任何推理服务或智能体模板。',
+      '<b>扫描均衡（Scan-Balanced）负载分配：</b>主分支每个 token 仅计算固定 Top-k 块，因此等 token 数已天然均衡主注意力与激活显存。Tree-MSA 按路径掩码计算各分块的精确可见扫描量 <code>W(C) = Σ<sub>q∈C</sub> |ℋ(q)|</code>，降序贪心分配给当前最轻载 GPU——将前缀树索引器最大/均值比从 <strong>1.65 降至 1.05</strong>（因果序列 <strong>1.88 → 1.13</strong>），索引器耗时缩短约 <strong>40%</strong>。',
+      '<b>分级跨节点 / 节点内历史交换：</b>均衡分配会将树上各段分散至不同节点，直传会导致同节点多卡重复跨机拉取共享祖先。按目标节点去重合并请求、每段跨机仅传一次再经节点内高速互联分发，将前缀树跨节点历史削减 <strong>77%</strong>（<code>661K → 155K</code> token，单卡峰值 <code>98K → 12K</code>），因果序列削减 <strong>88%</strong>，纯通信耗时下降 <strong>45–58%</strong>。',
+      '<b>双分支计算—通信重叠：</b>采用不抢占计算 SM 的单边传输，前向将 Index K 交换与主分支 Q/K/V 投影重叠、Main KV 交换与索引器 Top-k 打分重叠；反向对称掩盖激活重算拉取以及 <code>dKV</code> / <code>dK</code> 梯度归约，使剩余通信几乎被完全隐藏。'
+    ], isZh);
+
+    const barCard = $('.bar-card', v);
+    if (barCard) {
+      setHtml($('.bar-card-title', barCard), '<span>8 类生产智能体 RL 负载的前缀共享 Token 缩减比例</span><span>占完整前缀合并后 token 的百分比</span>', isZh);
+      mapText(barCard, '.bar-lbl', ['科学计算', '终端工程', '代码库调试', '漏洞审计', '深度研究', '企业工作流', '计算机操作', '日志排查'], isZh);
+      mapText(barCard, '.bar-val', ['83.4%（103 轮）', '76.6%（111 轮）', '66.5%（170 轮）', '64.6%（76 轮）', '54.8%（176 轮）', '52.9%（21 轮）', '32.5%（128 轮）', '24.7%（118 轮）'], isZh);
+    }
+
+    const tbl = $('.post-table', v);
+    if (tbl) {
+      mapText(tbl, 'thead th', ['系统阶段', '基线方案', 'Tree-MSA 设计', '实测收益'], isZh);
+      mapHtml(tbl, 'tbody tr', [
+        '<td>容量感知打包</td><td>插入序 (31.3%) / 最深序 (14.2%)</td><td class="hi">Heavy-First 子树优先 DFS</td><td>上下文管理树复制率降至 4.3%（14K tok）</td>',
+        '<td>CP 扫描均衡</td><td>连续切分（Max/mean 1.65）</td><td class="hi">按 W(C) 降序扫描均衡分配</td><td>Max/mean 降至 1.05 · 索引耗时 −40%</td>',
+        '<td>CP 历史交换</td><td>跨机 GPU 直传（661K / 1,311K）</td><td class="hi">节点级合并分级交换</td><td>跨节点流量 −77% / −88% · 通信 −45–58%</td>',
+        '<td>MSA2 索引器 (CP=64)</td><td>展开路径重算（1.00×）</td><td class="hi">预编译紧凑掩码 Tile 算子</td><td>整体加速 3.09× · 重分词达 4.41×</td>',
+        '<td>端到端 RL 训练</td><td>完整前缀合并（11,366 s）</td><td class="hi">Forge 集成 Tree-MSA（8,703 s）</td><td>M3.1 1.31×（峰值 1.77×）· M4 1.4–2.5×</td>'
+      ], isZh);
+    }
+  }
+
+  function applyPaperMgraph(isZh) {
+    const v = $('#paper-mgraph');
+    if (!v) return;
+    setHtml($('.post-tldr p', v), '在数万卡规模的大模型训练中，单张 GPU 降频或单台主机 CPU 中断风暴会沿集合通信与流水线级联放大，表现为大面积通信变慢与流水线气泡。<strong>MGraph</strong> 坚持“<strong>先静态编译结构，再按需绑定耗时</strong>”：通过对称 Rank 模板复用在执行前编译全 Rank 依赖图（<strong>100K GPU / 276.7M 节点仅需 41.8 s、7.4 MB</strong>），以 <strong>&lt;0.1%</strong> 线上采样开销绑定多层监控，并基于同一计时模型打通<strong>性能观测</strong>、<strong>根因诊断</strong>与<strong>保间隙仿真</strong>——驱动生产环境单卡有效 TFLOPs 累计提升 <strong>&gt;15%</strong>。', isZh);
+    mapText(v, '.kpi-lbl', ['单卡有效 TFLOPs 提升', '100K GPU 全 Rank 图体积', '部署前仿真平均绝对误差', '生产端到端采样开销'], isZh);
+    mapText(v, '.kpi-sub', ['4 项独立量化优化合计 ~16%', '276.7M 节点 · 41.8 s 编译（无复用 46.4 GB）', '5/5 方向全中（含过滤零收益 Job B）', '670×–7,000× 剪枝 · 5.7–44.0 s 定位'], isZh);
+    mapHtml(v, '.cap', [
+      '<b>图 1</b> MGraph 系统总架构——静态编译全 Rank 依赖拓扑，逐采样步按语义绑定多层遥测，并在同一计时模型上闭环驱动观测、诊断与仿真<span class="js-only"> — 点击放大</span>',
+      '<b>图 2</b> 为何单卡时间线极具误导性——rank 0 的专家 MLP 降频会拉长 rank 1–3 的 Combine 屏障等待并在下游 rank 4 诱发流水线气泡<span class="js-only"> — 点击放大</span>',
+      '<b>图 3</b> <code>OperationIR</code> 中的五类等待机制——四类有向依赖边加上拆分屏障等待与真实通信主体的集合通信汇合（Collective Rendezvous）组约束<span class="js-only"> — 点击放大</span>',
+      '<b>图 4</b> 三步根因诊断流程——在集合通信屏障处跳过等待者直跳最晚到达者，结合同阶段 Peer 偏差（<code>Δd</code>、<code>Δg</code>）按根因占比排序故障机器<span class="js-only"> — 点击放大</span>',
+      '<b>图 5</b> 两次线上生产故障证据画像对比——时间形态（<code>Δd</code> vs <code>Δg</code>）与空间分布（单卡 vs 整机全卡）清晰区分 GPU 降频与主机 ECC 中断风暴<span class="js-only"> — 点击放大</span>',
+      '<b>图 6</b> 跨集合通信屏障的保间隙回放——加速非关键路径算子 <code>C</code> 会被屏障等待吸收（零收益），唯有缩短关键路径算子 <code>B</code> 才能提前汇合并缩短步时<span class="js-only"> — 点击放大</span>'
+    ], isZh);
+
+    const lab = $('#mgraph-lab');
+    if (lab) {
+      setText($('.viz-title', lab), '交互实验室 · MGraph 多层依赖图引擎', isZh);
+      setText($('.viz-sub', lab), '探索静态图编译、故障反向回溯与保间隙仿真 · 一键对比基线', isZh);
+      mapText(lab, '.viz-tabs .viz-btn', ['1. 静态编译与计时模型', '2. 根因回溯诊断', '3. 保间隙仿真回放'], isZh);
+    }
+
+    mapHtml(v, '.post-sec h2', [
+      '1 · 先编译后绑定的多层依赖图与模板复用 <button class="sec-jump js-only" type="button" data-viz-jump="compile" data-viz-target="mgraph-lab">在实验室中查看 ↑</button>',
+      '2 · 统一依赖计时模型与性能观测',
+      '3 · 根因诊断：区分 GPU 执行变慢与主机发射停顿 <button class="sec-jump js-only" type="button" data-viz-jump="diag" data-viz-target="mgraph-lab">在实验室中查看 ↑</button>',
+      '4 · 保间隙对称仿真与生产落地成效 <button class="sec-jump js-only" type="button" data-viz-jump="sim" data-viz-target="mgraph-lab">在实验室中查看 ↑</button>',
+      '全 Rank 依赖图编译耗时与存储扩展性'
+    ], isZh);
+
+    mapHtml(v, '.post-sec > p', [
+      '在 Combined 1F1B 多流交织执行下，直接从运行时时间戳反推依赖关系极易出错：无关算子紧邻运行而真实因果边跨越流与卡，哪怕丢一条事件或出现亚毫秒时钟偏移都会导致图断链。MGraph 通过从训练配置与声明式算子定义静态编译三层 IR，将拓扑结构与运行时遥测彻底解耦：',
+      '三大上层能力共享同一套代数计时法则：每个节点 <code>v</code> 的开始时刻为 <code>s<sub>v</sub> = r<sub>v</sub> + g<sub>v</sub></code>（依赖就绪时间 <code>r<sub>v</sub></code> 加上主机发射/调度 <strong>Start Gap</strong> <code>g<sub>v</sub></code>），结束时刻为 <code>e<sub>v</sub> = s<sub>v</sub> + d<sub>v</sub></code>，全步耗时即 <code>T<sub>end</sub> = max<sub>C</sub> Σ<sub>v∈C</sub> (d<sub>v</sub> + g<sub>v</sub>)</code>。对任意同步集合通信组 <code>K</code>，组汇合时刻 <code>ρ<sub>K</sub> = max<sub>p∈K</sub> s<sub>p</sub></code> 将每张卡的局部耗时清晰拆分为<strong>屏障等待</strong>（<code>w<sub>p</sub> = ρ<sub>K</sub> − s<sub>p</sub></code>）与真实<strong>通信主体</strong>（<code>c<sub>p</sub> = e<sub>p</sub> − ρ<sub>K</sub></code>）。',
+      '基于这份不可变执行实例 <code>X</code>，只读观测 Pass 可将流水线气泡拆解为理论气泡（<code>B<sub>theo</sub></code>）、阶段/副本失衡气泡（<code>B<sub>imb</sub></code>）与架构残差（<code>B<sub>arch</sub></code>）；提取 OperationIR 关键路径 <code>P</code>、各算子占比 <code>φ<sub>k</sub></code> 与基于 Tukey 上界的尾延迟收益界 <code>Ω<sub>P</sub></code>；并结合负载—耗时相关性区分路由不均与底层算子异常。',
+      '当线上任务突发降速时，MGraph 从 <code>T<sub>end</sub></code> 沿活跃依赖边反向回溯——每遇集合通信即跳过提前到达的等待卡，直接跳转至最晚进入汇合的卡 <code>K<sub>late</sub></code>——将数百万至数千万节点按 <strong>670×–7,000×</strong> 剪枝为紧凑阻塞子图 <code>ℬ</code>，并与同 PP 阶段同一步内的对称 Peer 对比，无需历史健康基线即可分离执行耗时超额 <code>Δd<sub>v</sub></code> 与启动间隙超额 <code>Δg<sub>v</sub></code>：',
+      '在修改万卡训练代码或下线节点之前，MGraph 直接在实测执行实例 <code>X</code> 上通过写时复制（Copy-on-Write）按拓扑序前向回放候选改动。三项核心回放机制杜绝了常见预测失真：（1）<strong>集合通信汇合重算</strong>在各卡到达时间变化时动态更新屏障等待（去掉它会将 MoE 负载均衡误判为 <strong>−0.83%</strong> 变慢，并把注意力反向拆分高估 <strong>4.8×</strong>）；（2）<strong>Start Gap 保留</strong>维持实测主机发射延迟 <code>g<sub>v</sub></code> 而非当作免费空隙抹除（去掉它会把 MoE 均衡收益高估 <strong>1.6×</strong>）；（3）<strong>对称 A/B 实验</strong>让基线与候选分支从同一预备图改写 <code>Φ<sub>S</sub>(X)</code> 分叉，一阶抵消结构改写引入的回放偏差。'
+    ], isZh);
+
+    mapHtml(v, '.note-list li', [
+      '<b>三层联动 IR：</b><code>PipelineIR</code> 建模调度单元（前/反向或 <code>F5·B2</code> 融合单元）；<code>OperationIR</code> 展开至模块级算子，由生产常驻的 <code>EventTracker</code> 采集（每采样步 ~0.6%）；<code>KernelIR</code> 由 <code>KernelTracker</code>（采集态 0.38%）按需补采底层 GPU Kernel 与主机调用栈，并通过提交序归属精准挂载。',
+      '<b>五类等待机制：</b>以四类带类型有向边显式刻画<em>卡内数据流</em>、<em>同流顺序</em>、<em>跨流事件等待</em>与<em>跨卡 PP 传输</em>，并将 EP/CP/TP/DP 同步集合通信抽象为紧凑的<strong>集合通信汇合</strong>组约束，避免构造稠密两两全连接边。',
+      '<b>对称 Rank 模板复用与跨层对齐：</b>同一 PP 阶段内的对称副本共用同一份编译模板——存储模板数仅等于 <code>PP</code> 度（将 100K GPU 图存储从约 <strong>46.4 GB 压缩至 7.4 MB</strong>）。多卡时间戳对齐至速率校正共享时钟（噪声下限 ~0.38 ms），缺失记录保留为显式未解析属性而不破坏图结构。',
+      '<b>故障 A — 单卡降频（40 s → 150 s，百卡级任务）：</b>回溯将 <strong>2.23M → 3,342</strong> 节点剪枝（0.15%），1,709 个根因节点中 <strong>99.5%</strong> 聚焦于单卡 <code>r<sub>A</sub></code>，延迟约 <strong>95%</strong> 来自 <code>Δd<sub>v</sub></code>（MLP 斜率 <strong>1.49 vs 0.19 ms/1K tok</strong>，剔除 <code>r<sub>A</sub></code> 后阶段负载拟合 <code>R²</code> 从 0.05 恢复至 0.94）。',
+      '<b>故障 B — 整机主机 CPU 中断风暴（30 s → 80 s，千卡级任务）：</b>回溯将 <strong>30.78M → 4,426</strong> 节点剪枝（0.014%），1,600 个根因节点中 <strong>99.4%</strong> 覆盖单台服务器全部 GPU，约 <strong>75%</strong> 来自 <code>Δg<sub>v</sub></code>。尤为典型的是 <code>r<sub>B1</sub></code> 的 Combine 反向发射晚了 <strong>+1,431.9 ms</strong>，自身执行耗时反而比 Peer <strong>短 104.3 ms</strong>（纯耗时监控漏报 39.1% 根因且彻底误判）。硬件核查证实为内存 ECC 中断风暴打满主机 CPU。',
+      '<b>灵敏度与交互时延：</b>在受控单卡锁频注入（导致 <strong>2.4%–126.0%</strong> 慢化）中，MGraph 每次都将降频主机排在首位（根因占比 80–100%）。生产端到端诊断仅需 <strong>5.7–44.0 s</strong>（对比无回溯全图扫描的 2.6 小时）。'
+    ], isZh);
+
+    const barCard = $('.bar-card', v);
+    if (barCard) {
+      setHtml($('.bar-card-title', barCard), '<span>MGraph 指导落地的生产单卡有效 TFLOPs 量化收益</span><span>单卡有效算力提升（累计 &gt;15%）</span>', isZh);
+      mapText(barCard, '.bar-lbl', ['动态 CP 分块布局 (Job D)', '注意力反向提前执行 (Job A)', '注意力反向提前执行 (Job C)', '温控降频缓解', 'MoE 负载均衡'], isZh);
+      mapText(barCard, '.bar-val', ['+7.8%（仿真 5.6%）', '+4.6%（仿真 6.4%）', '~+4.0%（仿真 6.3%）', '~+2.6%（增量）', '~+1.0%（仿真 4.3%*）'], isZh);
+    }
+
+    const tbl = $('.post-table', v);
+    if (tbl) {
+      mapText(tbl, 'thead th', ['集群规模', '总图节点数', '单进程编译耗时', 'MGraph 落盘体积', '无模板复用估算'], isZh);
+      mapHtml(tbl, 'tbody tr', [
+        '<td>~100 GPUs</td><td>0.36 M</td><td>0.2 s</td><td class="hi">1.0 MB</td><td>64 MB</td>',
+        '<td>~1,000 GPUs</td><td>5.5 M</td><td>1.4 s</td><td class="hi">3.7 MB</td><td>0.9 GB</td>',
+        '<td>10K-GPU 规模</td><td>29.1 M</td><td>4.9 s</td><td class="hi">4.0 MB</td><td>5.4 GB</td>',
+        '<td>100K-GPU 规模</td><td>276.7 M</td><td>41.8 s</td><td class="hi">7.4 MB</td><td>46.4 GB（&gt;6,000×）</td>'
+      ], isZh);
+    }
   }
 
   function applyPaperMsa2(isZh) {
@@ -716,9 +863,9 @@
       const helpMap = {
         'commands': '<span class="k">常用命令</span>',
         'about · whoami': '<span class="kc">about · whoami</span>个人简介与研究方向',
-        'pubs · ls publications/': '<span class="kc">pubs · ls publications/</span>查看全部 10 篇论文摘要与筛选',
+        'pubs · ls publications/': '<span class="kc">pubs · ls publications/</span>查看全部 12 篇论文摘要与筛选',
         'show <slug>': '<span class="kc">show &lt;slug&gt;</span>打开论文技术笔记、原图与交互图示',
-        'cat publications/<slug>.md': '<span class="kc">cat publications/&lt;slug&gt;.md</span>同 show（msa2、mflashkv、m4、msa、rla …）',
+        'cat publications/<slug>.md': '<span class="kc">cat publications/&lt;slug&gt;.md</span>同 show（treemsa、mgraph、msa2、mflashkv …）',
         'projects · ls projects/': '<span class="kc">projects · ls projects/</span>开源算子与系统仓库列表',
         'cat projects/<name>': '<span class="kc">cat projects/&lt;name&gt;</span>查看仓库架构与快速上手代码',
         'arch · viz arch.viz': '<span class="kc">arch · viz arch.viz</span>交互式 Transformer 架构动画',
@@ -779,6 +926,8 @@
     applyShell(zh);
     applyAbout(zh);
     applyPubsIndex(zh);
+    applyPaperTreemsa(zh);
+    applyPaperMgraph(zh);
     applyPaperMsa2(zh);
     applyPaperMflashkv(zh);
     applyPaperM4(zh);
